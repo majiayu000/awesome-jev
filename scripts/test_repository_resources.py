@@ -1,0 +1,45 @@
+"""Exercise both historical resource lists through the offline checker."""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class RepositoryResourceTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.script = root / 'scripts/check_repository.py'
+        self.script.parent.mkdir()
+        shutil.copyfile(Path(__file__).with_name(self.script.name), self.script)
+        for name in ('README.md', 'README_zh.md'):
+            (root / name).touch()
+        self.files = [root / name for name in ('catalog/entries.json', 'docs/data/entries.json')]
+        self.valid = [{'name': '示例', key: 'https://example.org', 'stars': None}
+                      for key in ('repo_url', 'site_url', 'post_url')]
+        for path in self.files:
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(self.valid), encoding='utf-8')
+
+    def check(self):
+        return subprocess.run([sys.executable, str(self.script)], capture_output=True, text=True)
+
+    def test_each_source_field_can_supply_the_only_link(self):
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_invalid_resource_after_good_records_is_reported(self):
+        for path in self.files:
+            for record in (None, {'name': '   ', 'site_url': 'https://example.org'},
+                           {'name': 'Item', 'repo_url': None, 'site_url': ' ', 'post_url': 42}):
+                with self.subTest(file=path.parent.name, record=record):
+                    path.write_text(json.dumps([*self.valid, record]), encoding='utf-8')
+                    result = self.check()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f'{path.relative_to(self.script.parent.parent)}: entry 4', result.stderr)
+                    self.assertNotIn('Traceback', result.stderr)
+            path.write_text(json.dumps(self.valid), encoding='utf-8')
