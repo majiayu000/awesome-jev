@@ -41,7 +41,11 @@ def build():
             category = line[3:]
             categories[category_id] = category
         elif line.startswith('| ') and category_id:
-            fields = [field.strip() for field in line.strip('|').split('|')]
+            # A backslash-escaped pipe is cell text, not a column separator.
+            cells = re.split(r'(?<!\\)\|', line[1:])
+            if len(cells) > 1 and not cells[-1].strip():
+                cells.pop()  # The optional closing pipe leaves an empty field.
+            fields = [cell.replace(r'\|', '|').strip() for cell in cells]
             if fields[0] in ('项目或资源', '---'):
                 continue
             if len(fields) != 3:
