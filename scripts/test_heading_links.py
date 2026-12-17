@@ -1,0 +1,44 @@
+"""Run the contributor checker on headings containing Markdown links."""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class HeadingLinkTests(unittest.TestCase):
+    def check(self, heading, links):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            script = root / "scripts/check_repository.py"
+            script.parent.mkdir()
+            shutil.copyfile(Path(__file__).with_name(script.name), script)
+            for name in ("catalog/entries.json", "docs/data/entries.json"):
+                path = root / name
+                path.parent.mkdir(parents=True)
+                path.write_text('[{"name":"Guide","site_url":"https://example.org"}]', encoding="utf-8")
+            (root / "README.md").write_text(links, encoding="utf-8")
+            (root / "README_zh.md").write_text(heading, encoding="utf-8")
+            return subprocess.run([sys.executable, str(script)], capture_output=True,
+                                  text=True, encoding="utf-8")
+
+    def test_rendered_label_and_duplicate_numbering(self):
+        result = self.check("## [Quick start](README.md)\n## Quick start\n",
+                            "[first](README_zh.md#quick-start) [second](README_zh.md#quick-start-1)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_destination_does_not_contribute_to_the_slug(self):
+        result = self.check("## [Guide](README.md)\n", "[wrong](README_zh.md#guidereadmemd)")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing anchor README_zh.md#guidereadmemd", result.stderr)
+
+    def test_labels_inside_indented_and_closed_headings(self):
+        result = self.check("  ###  使用 [CLI](README.md) 和 [SDK](README.md) ###\n",
+                            "[guide](README_zh.md#使用-cli-和-sdk)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_plain_heading_and_explicit_anchor(self):
+        result = self.check('## C#\n<a id="guide"></a>\n',
+                            "[language](README_zh.md#c) [guide](README_zh.md#guide)")
+        self.assertEqual(result.returncode, 0, result.stderr)
