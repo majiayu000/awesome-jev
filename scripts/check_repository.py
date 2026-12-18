@@ -5,7 +5,9 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-LINK = re.compile(r"\[[^\]\n]*\]\(([^\s)]+)\)")
+# A linked badge has two destinations: the surrounding link and the image.
+# Look ahead without consuming either, so the image is checked on its own too.
+LINK = re.compile(r"(?=\[(?:[^\[\]\n]|!\[[^\]\n]*\]\([^\s)]+\))*\]\(([^\s)]+)\))")
 errors = []
 
 
@@ -32,7 +34,10 @@ def links(path):
 def anchors(path):
     text = markdown_prose(path)
     result = set(re.findall(r'\bid=["\']([^"\']+)["\']', text))
-    for heading in re.findall(r"^#{1,6} (.+)$", text, re.MULTILINE):
+    for heading in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.MULTILINE):
+        # Slugs use the visible heading, not closing hashes or link destinations.
+        heading = re.sub(r"[ \t]+#+[ \t]*$", "", heading).strip(" \t")
+        heading = re.sub(r"\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*\)", r"\1", heading)
         slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         candidate, suffix = slug, 0
         while candidate in result:
