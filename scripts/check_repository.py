@@ -9,12 +9,28 @@ LINK = re.compile(r"\[[^\]\n]*\]\(([^\s)]+)\)")
 errors = []
 
 
+def markdown_prose(path):
+    """Ignore top-level fenced examples in both link and anchor checks."""
+    fence = None
+    prose = []
+    for line in path.read_text(encoding="utf-8-sig").split("\n"):
+        match = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
+        if fence:
+            if match and match[1].startswith(fence) and not match[2].strip(" \t"):
+                fence = None
+        elif match and (match[1][0] == "~" or "`" not in match[2]):
+            fence = match[1]
+        else:
+            prose.append(line)
+    return "\n".join(prose)
+
+
 def links(path):
-    return LINK.findall(path.read_text(encoding="utf-8"))
+    return LINK.findall(markdown_prose(path))
 
 
 def anchors(path):
-    text = path.read_text(encoding="utf-8")
+    text = markdown_prose(path)
     result = set(re.findall(r'\bid=["\']([^"\']+)["\']', text))
     for heading in re.findall(r"^#{1,6} (.+)$", text, re.MULTILINE):
         slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
@@ -49,11 +65,22 @@ english, chinese = [
 for url in sorted(english ^ chinese):
     errors.append(f"README language mismatch: {url}")
 
+
+def has_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 for path in (ROOT / "catalog/entries.json", ROOT / "docs/data/entries.json"):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, list) or not data:
             errors.append(f"{path.relative_to(ROOT)}: expected a nonempty resource list")
+            continue
+        for index, entry in enumerate(data, start=1):
+            if not isinstance(entry, dict) or not has_text(entry.get("name")):
+                errors.append(f"{path.relative_to(ROOT)}: entry {index} needs a resource name")
+            elif not any(has_text(entry.get(key)) for key in ("repo_url", "site_url", "post_url")):
+                errors.append(f"{path.relative_to(ROOT)}: entry {index} needs a resource link")
     except (ValueError, OSError) as error:
         errors.append(f"{path.relative_to(ROOT)}: {error}")
 
