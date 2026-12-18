@@ -24,15 +24,49 @@ CATEGORY_INTROS = {
 }
 
 
+INLINE_LINK_START = re.compile(r'\[([^\]\n]+)\]\(')
+
+
+def bare_link_destination(text, start):
+    """Return the bare URL and index after its closing delimiter, if present."""
+    depth = 0
+    escaped = False
+    for i in range(start, len(text)):
+        char = text[i]
+        if escaped:
+            escaped = False
+        elif char.isspace():
+            break
+        elif char == '\\' and i + 1 < len(text) and text[i + 1] in r'\()':
+            escaped = True
+        elif char == '(':
+            depth += 1
+        elif char == ')':
+            if depth == 0:
+                if i == start:
+                    return None
+                return re.sub(r'\\([\\()])', r'\1', text[start:i]), i + 1
+            depth -= 1
+    return None
+
+
+def chinese_descriptions(readme):
+    descriptions = {}
+    for line in readme.splitlines():
+        if not line.startswith('- ['):
+            continue
+        match = INLINE_LINK_START.match(line, 2)
+        if match and (parsed := bare_link_destination(line, match.end())):
+            url, end = parsed
+            if url.startswith('https://') and line.startswith(' - ', end):
+                descriptions[url.rstrip('/')] = line[end + 3:]
+    return descriptions
+
+
 def build():
     cards, categories = [], {}
     # Reuse maintained Chinese descriptions instead of a second translation database.
-    chinese = {
-        url.rstrip('/'): description
-        for url, description in re.findall(
-            r'^- \[[^\]]+\]\((https://[^)]+)\) - (.+)$',
-            (ROOT / 'README_zh.md').read_text(), re.MULTILINE)
-    }
+    chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text())
     category_id = category = ''
     for line in (ROOT / 'catalog/FULL.md').read_text().splitlines():
         if match := re.fullmatch(r'<a id="([^"]+)"></a>', line):
@@ -41,13 +75,20 @@ def build():
             category = line[3:]
             categories[category_id] = category
         elif line.startswith('| ') and category_id:
-            fields = [field.strip() for field in line.strip('|').split('|')]
+            # A backslash-escaped pipe is cell text, not a column separator.
+            cells = re.split(r'(?<!\\)\|', line[1:])
+            if len(cells) > 1 and not cells[-1].strip():
+                cells.pop()  # The optional closing pipe leaves an empty field.
+            fields = [cell.replace(r'\|', '|').strip() for cell in cells]
             if fields[0] in ('项目或资源', '---'):
                 continue
             if len(fields) != 3:
                 raise ValueError(f'Unexpected catalog row: {line}')
             name, description, raw_links = fields
-            links = re.findall(r'\[([^\]]+)\]\(([^)]+)\)', raw_links)
+            links = []
+            for match in INLINE_LINK_START.finditer(raw_links):
+                if parsed := bare_link_destination(raw_links, match.end()):
+                    links.append((match[1], parsed[0]))
             if not links:
                 raise ValueError(f'Missing resource link: {name}')
             for _, url in links:

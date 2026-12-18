@@ -1,0 +1,66 @@
+"""Exercise the static catalog generator through its command-line entrypoint."""
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from shutil import copyfile
+
+
+class CatalogPipesTests(unittest.TestCase):
+    def build(self, row):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "scripts").mkdir()
+            (root / "catalog").mkdir()
+            script = root / "scripts/build_site.py"
+            copyfile(Path(__file__).with_name("build_site.py"), script)
+            (root / "README_zh.md").write_text("", encoding="utf-8")
+            (root / "llms.txt").write_text("", encoding="utf-8")
+            (root / "catalog/FULL.md").write_text(
+                '<a id="official"></a>\n\n'
+                "## Official\n\n"
+                "| 项目或资源 | 说明 | 链接 |\n"
+                "| --- | --- | --- |\n"
+                f"{row}\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", str(script)],
+                cwd=root, capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            pages = {
+                path.name: path.read_text(encoding="utf-8")
+                for path in (root / "docs").rglob("*.html")
+            }
+            return result, pages
+
+    def test_escaped_pipes_are_printed_as_content(self):
+        result, pages = self.build(
+            r"| Jev \| Glossary | 文档 \| CLI options A \| B |"
+            r" [Guide \| docs](https://example.org/jev) |"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(pages), {"index.html", "official.html"})
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                self.assertIn('<a href="https://example.org/jev">Jev | Glossary</a>', content)
+                self.assertIn("<p>文档 | CLI options A | B</p>", content)
+                self.assertIn('<a href="https://example.org/jev">Guide | docs</a>', content)
+
+    def test_unescaped_extra_column_is_still_rejected(self):
+        result, pages = self.build(r"| Jev | Glossary | A fourth field | [Guide](https://example.org/jev) |")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Unexpected catalog row", result.stderr)
+        self.assertFalse(pages)
+
+
+    def test_blank_row_has_an_intentional_diagnostic(self):
+        result, pages = self.build("| ")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ValueError: Unexpected catalog row:", result.stderr)
+        self.assertNotIn("IndexError", result.stderr)
+        self.assertFalse(pages)
+
+if __name__ == "__main__":
+    unittest.main()

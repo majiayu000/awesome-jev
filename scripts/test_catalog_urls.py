@@ -1,0 +1,75 @@
+"""Check generated hrefs against standard Markdown URL destinations."""
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from shutil import copyfile
+
+
+class CatalogURLTests(unittest.TestCase):
+    def build(self, links, translations):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "scripts").mkdir()
+            (root / "catalog").mkdir()
+            script = root / "scripts/build_site.py"
+            copyfile(Path(__file__).with_name("build_site.py"), script)
+            (root / "README_zh.md").write_text(translations, encoding="utf-8")
+            (root / "llms.txt").write_text("", encoding="utf-8")
+            (root / "catalog/FULL.md").write_text(
+                '<a id="official"></a>\n\n'
+                "## Official\n\n"
+                "| 项目或资源 | 说明 | 链接 |\n"
+                "| --- | --- | --- |\n"
+                f"| Handbook | An offline fixture. | {links} |\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", str(script)],
+                cwd=root, capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return {
+                name: (root / "docs" / name).read_text(encoding="utf-8")
+                for name in ("index.html", "categories/official.html")
+            }
+
+    def test_balanced_parentheses_and_url_suffix_survive(self):
+        guide = "https://example.org/Topic_(ML_(research))?mode=notes&view=code#results"
+        manual = "https://example.org/manual_(cli)#usage"
+        pages = self.build(
+            f"[Guide]({guide}) · [Manual]({manual})",
+            f"- [Handbook]({guide}) - 研究笔记\n",
+        )
+        guide_href = guide.replace("&", "&amp;")
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                needle = f'<a href="{guide_href}">Handbook</a>'
+                self.assertTrue(needle in content, f'{name} missing {needle}')
+                needle = f'<a href="{guide_href}">Guide</a>'
+                self.assertTrue(needle in content, f'{name} missing {needle}')
+                needle = f'<a href="{manual}">Manual</a>'
+                self.assertTrue(needle in content, f'{name} missing {needle}')
+                needle = '<p class="resource-zh" lang="zh-CN">研究笔记</p>'
+                self.assertTrue(needle in content, f'{name} missing {needle}')
+
+    def test_plain_and_percent_encoded_urls_are_not_rewritten(self):
+        guide = "https://example.org/notes"
+        manual = "https://example.org/topic_%28research%29#intro"
+        pages = self.build(
+            f"[Guide]({guide}) · [Manual]({manual})",
+            f"- [Handbook]({guide}) - 文档\n",
+        )
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                needle = f'<a href="{guide}">Handbook</a>'
+                self.assertTrue(needle in content, f'{name} missing {needle}')
+                needle = f'<a href="{manual}">Manual</a>'
+                self.assertTrue(needle in content, f'{name} missing {needle}')
+                needle = '<p class="resource-zh" lang="zh-CN">文档</p>'
+                self.assertTrue(needle in content, f'{name} missing {needle}')
+
+
+if __name__ == "__main__":
+    unittest.main()
