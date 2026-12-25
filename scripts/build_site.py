@@ -27,8 +27,11 @@ CATEGORY_INTROS = {
 INLINE_LINK_START = re.compile(r'\[([^\]\n]+)\]\(')
 
 
+LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*\)""")
+
+
 def bare_link_destination(text, start):
-    """Return the bare URL and index after its closing delimiter, if present."""
+    """Read a bare URL, then skip an optional same-line Markdown link title."""
     depth = 0
     escaped = False
     for i in range(start, len(text)):
@@ -43,11 +46,14 @@ def bare_link_destination(text, start):
             depth += 1
         elif char == ')':
             if depth == 0:
-                if i == start:
-                    return None
-                return re.sub(r'\\([\\()])', r'\1', text[start:i]), i + 1
+                break
             depth -= 1
-    return None
+    else:
+        return None
+    end = LINK_END.match(text, i)
+    if depth or i == start or end is None:
+        return None
+    return re.sub(r'\\([\\()])', r'\1', text[start:i]), end.end()
 
 
 def chinese_descriptions(readme):
@@ -93,9 +99,12 @@ def build():
                 raise ValueError(f'Unexpected catalog row: {line}')
             name, description, raw_links = fields
             links = []
-            for match in INLINE_LINK_START.finditer(raw_links):
-                if parsed := bare_link_destination(raw_links, match.end()):
-                    links.append((match[1], parsed[0]))
+            pos = 0
+            while match := INLINE_LINK_START.search(raw_links, pos):
+                pos = match.end()
+                if parsed := bare_link_destination(raw_links, pos):
+                    url, pos = parsed  # A title can itself contain link-looking text.
+                    links.append((match[1], url))
             if not links:
                 raise ValueError(f'Missing resource link: {name}')
             for _, url in links:

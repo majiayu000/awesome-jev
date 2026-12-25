@@ -66,6 +66,25 @@ class CatalogURLTests(unittest.TestCase):
                 needle = '<p class="resource-zh" lang="zh-CN">研究笔记</p>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
 
+    def test_titled_primary_link_keeps_card_target_and_translation(self):
+        guide = "https://example.org/guide_(cli)"
+        manual = "https://example.org/manual"
+        # A Markdown link inside a title is display text, not a third destination.
+        noise = "https://example.org/not-a-resource"
+        for title in (f'"Open [notes]({noise})"', "'Read it'", r'(Guide \) notes)'):
+            with self.subTest(title=title):
+                pages = self.build(
+                    f"[Project]({guide} {title}) · [Manual]({manual})",
+                    f'- [Handbook]({guide} "中文标题") - 使用说明\n',
+                )
+                for name, content in pages.items():
+                    with self.subTest(page=name):
+                        self.assertTrue(f'<h3><a href="{guide}">Handbook</a>' in content, name)
+                        self.assertTrue(f'<a href="{guide}">Project</a>' in content, name)
+                        self.assertTrue(f'<a href="{manual}">Manual</a>' in content, name)
+                        self.assertTrue('<p class="resource-zh" lang="zh-CN">使用说明</p>' in content, name)
+                        self.assertFalse(noise in content, name)
+
     def test_plain_and_percent_encoded_urls_are_not_rewritten(self):
         guide = "https://example.org/notes"
         manual = "https://example.org/topic_%28research%29#intro"
