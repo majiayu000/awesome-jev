@@ -98,6 +98,16 @@ class RoutingTests(unittest.TestCase):
             api.assert_not_called()
             self.assertIn("demo_fixture_not_a_model_result", output.getvalue())
 
+    def test_live_mode_requires_the_full_flag(self):
+        # Never interpret a long-option prefix as permission for a billable call.
+        for prefix in ("--l", "--li", "--liv"):
+            with self.subTest(prefix=prefix), patch.object(demo, "call_api", return_value=self.response) as api, \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    demo.main([prefix])
+                self.assertEqual(error.exception.code, 2)
+                api.assert_not_called()
+
     def test_demo_rejects_custom_ticket(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             demo.main(["--ticket", "Do not pretend this was classified"])
