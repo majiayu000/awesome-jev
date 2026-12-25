@@ -1,8 +1,10 @@
 """Offline tests of request construction and application logic, NOT model quality."""
 import copy
 import io
+import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from http.client import HTTPResponse
 from unittest.mock import patch, MagicMock
 from urllib.error import HTTPError, URLError
 import ticket_routing as demo
@@ -97,6 +99,31 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual(demo.main(["--live"]), 2)
             self.assertIn("network_or_timeout", output.getvalue())
             self.assertNotIn("private-detail", output.getvalue())
+
+    def test_http_protocol_errors_abstain_without_retry(self):
+        cases = {
+            "truncated_chunk": b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nxy",
+            "invalid_status": b"offline invalid status line\r\n",
+        }
+        for label, wire in cases.items():
+            with self.subTest(label=label):
+                # Exercise the standard HTTP parser and the CLI without opening a socket.
+                sock = MagicMock()
+                sock.makefile.return_value = io.BytesIO(wire)
+
+                def open_response(*args, **kwargs):
+                    response = HTTPResponse(sock)
+                    response.begin()
+                    return response
+
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                        patch.object(demo.request.OpenerDirector, "open", side_effect=open_response) as transport, \
+                        redirect_stdout(stdout), redirect_stderr(stderr):
+                    self.assertEqual(demo.main(["--live"]), 2)
+                transport.assert_called_once()
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertEqual(json.loads(stderr.getvalue()), {"queue": "human_review", "reason": "network_or_timeout"})
 
     def test_transport_uses_fixed_endpoint_and_bounded_timeout(self):
         opener = MagicMock()

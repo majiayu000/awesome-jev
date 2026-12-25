@@ -6,6 +6,7 @@ Python 3.10+. This program prints a proposed queue; it does not act on a ticket.
 from __future__ import annotations
 
 import argparse
+from http.client import HTTPException
 import json
 import math
 import os
@@ -144,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if proposal["reason"] != "invalid_response" else 2
     except error.HTTPError as exc:
         reason = f"http_{exc.code}"
-    except (error.URLError, TimeoutError, OSError):
+    except (error.URLError, TimeoutError, OSError, HTTPException):
         reason = "network_or_timeout"
     except (ValueError, UnicodeError):
         reason = "configuration_or_response_error"
