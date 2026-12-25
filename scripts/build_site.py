@@ -66,9 +66,9 @@ def chinese_descriptions(readme):
 def build():
     cards, categories = [], {}
     # Reuse maintained Chinese descriptions instead of a second translation database.
-    chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text())
+    chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text(encoding='utf-8'))
     category_id = category = ''
-    for line in (ROOT / 'catalog/FULL.md').read_text().splitlines():
+    for line in (ROOT / 'catalog/FULL.md').read_text(encoding='utf-8').splitlines():
         if match := re.fullmatch(r'<a id="([^"]+)"></a>', line):
             category_id = match[1]
         elif line.startswith('## ') and category_id:
@@ -149,7 +149,7 @@ def build():
         f'Sitemap: {SITE}sitemap.xml\n'
     )
     # Short machine-readable map for LLM crawlers (mirrors repo-root llms.txt).
-    outputs['llms.txt'] = (ROOT / 'llms.txt').read_text()
+    outputs['llms.txt'] = (ROOT / 'llms.txt').read_text(encoding='utf-8')
     return outputs
 
 TEMPLATE = '''<!doctype html>
@@ -208,7 +208,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     outputs = build()
     if args.check:
-        stale = [name for name, content in outputs.items() if not (ROOT / 'docs' / name).exists() or (ROOT / 'docs' / name).read_text() != content]
+        stale = [name for name, content in outputs.items() if not (ROOT / 'docs' / name).exists() or (ROOT / 'docs' / name).read_text(encoding='utf-8') != content]
         extra = [str(path.relative_to(ROOT / 'docs')) for path in (ROOT / 'docs/categories').glob('*.html') if str(path.relative_to(ROOT / 'docs')) not in outputs]
         if stale or extra:
             raise SystemExit('Website is stale: ' + ', '.join(stale + extra) + '. Run python3 scripts/build_site.py.')
@@ -217,5 +217,5 @@ if __name__ == '__main__':
         for name, content in outputs.items():
             output = ROOT / 'docs' / name
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(content)
+            output.write_text(content, encoding='utf-8')
         print(f'Generated {len(outputs) - 1} pages and sitemap from catalog/FULL.md and README_zh.md.')
