@@ -7,7 +7,9 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 # A linked badge has two destinations: the surrounding link and the image.
 # Look ahead without consuming either, so the image is checked on its own too.
-LINK = re.compile(r"(?=\[(?:[^\[\]\n]|!\[[^\]\n]*\]\([^\s)]+\))*\]\(([^\s)]+)\))")
+# A same-line title is display text; validate the destination alone.
+LINK_TITLE = r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*"""
+LINK = re.compile(rf"(?=\[(?:[^\[\]\n]|!\[[^\]\n]*\]\([^\s)]+{LINK_TITLE}\))*\]\(([^\s)]+){LINK_TITLE}\))")
 errors = []
 
 
@@ -37,7 +39,7 @@ def anchors(path):
     for heading in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.MULTILINE):
         # Slugs use the visible heading, not closing hashes or link destinations.
         heading = re.sub(r"[ \t]+#+[ \t]*$", "", heading).strip(" \t")
-        heading = re.sub(r"\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*\)", r"\1", heading)
+        heading = re.sub(rf"\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*{LINK_TITLE}\)", r"\1", heading)
         slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         candidate, suffix = slug, 0
         while candidate in result:
