@@ -95,7 +95,8 @@ def build():
                 parsed = urlsplit(url)
                 if parsed.scheme not in ('https', 'http') or not parsed.netloc or parsed.username or parsed.password:
                     raise ValueError(f'Invalid resource URL: {url}')
-            translated = next((chinese[url.rstrip('/')] for _, url in links if url.rstrip('/') in chinese), '')
+            # Secondary links can be shared documentation or an upstream project.
+            translated = chinese.get(links[0][1].rstrip('/'), '')
             translation_html = f'<p class="resource-zh" lang="zh-CN">{html.escape(translated)}</p>' if translated and translated != description else ''
             link_html = ' · '.join(f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>' for label, url in links)
             domain = urlsplit(links[0][1]).hostname

@@ -35,6 +35,18 @@ class CatalogURLTests(unittest.TestCase):
                 for name in ("index.html", "categories/official.html")
             }
 
+    def test_secondary_reference_does_not_supply_the_resource_description(self):
+        guide = "https://example.org/handbook"
+        upstream = "https://example.org/upstream"
+        pages = self.build(
+            f"[Project]({guide}) · [Upstream documentation]({upstream})",
+            f"- [Upstream]({upstream}) - 上游项目专属说明\n",
+        )
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                self.assertFalse("上游项目专属说明" in content, name)
+                self.assertIn(f'<a href="{upstream}">Upstream documentation</a>', content)
+
     def test_balanced_parentheses_and_url_suffix_survive(self):
         guide = "https://example.org/Topic_(ML_(research))?mode=notes&view=code#results"
         manual = "https://example.org/manual_(cli)#usage"
