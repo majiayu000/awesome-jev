@@ -80,13 +80,14 @@ def build():
         elif line.startswith('## ') and category_id:
             category = line[3:]
             categories[category_id] = category
-        elif line.startswith('| ') and category_id:
+        elif line.startswith('|') and category_id:
             # A backslash-escaped pipe is cell text, not a column separator.
             cells = re.split(r'(?<!\\)\|', line[1:])
             if len(cells) > 1 and not cells[-1].strip():
                 cells.pop()  # The optional closing pipe leaves an empty field.
             fields = [cell.replace(r'\|', '|').strip() for cell in cells]
-            if fields[0] in ('项目或资源', '---'):
+            delimiter = len(fields) == 3 and all(re.fullmatch(r':?-+:?', field) for field in fields)
+            if fields[0] == '项目或资源' or delimiter:
                 continue
             if len(fields) != 3:
                 raise ValueError(f'Unexpected catalog row: {line}')

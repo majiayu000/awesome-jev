@@ -8,7 +8,7 @@ from shutil import copyfile
 
 
 class CatalogPipesTests(unittest.TestCase):
-    def build(self, row):
+    def build(self, row, separator="| --- | --- | --- |"):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             (root / "scripts").mkdir()
@@ -21,7 +21,7 @@ class CatalogPipesTests(unittest.TestCase):
                 '<a id="official"></a>\n\n'
                 "## Official\n\n"
                 "| 项目或资源 | 说明 | 链接 |\n"
-                "| --- | --- | --- |\n"
+                f"{separator}\n"
                 f"{row}\n",
                 encoding="utf-8",
             )
@@ -47,6 +47,20 @@ class CatalogPipesTests(unittest.TestCase):
                 self.assertIn('<a href="https://example.org/jev">Jev | Glossary</a>', content)
                 self.assertIn("<p>文档 | CLI options A | B</p>", content)
                 self.assertIn('<a href="https://example.org/jev">Guide | docs</a>', content)
+
+    def test_compact_row_survives_alongside_padded_row(self):
+        result, pages = self.build(
+            "| Existing | Padded row. | [Docs](https://example.org/old) |\n"
+            "|Compact|Unpadded row.|[Docs](https://example.org/new)|",
+            separator="|:---|:---:|---:|",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(pages), {"index.html", "official.html"})
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                for title, slug in (("Existing", "old"), ("Compact", "new")):
+                    link = f'<h3><a href="https://example.org/{slug}">{title}</a>'
+                    self.assertEqual(content.count(link), 1)
 
     def test_unescaped_extra_column_is_still_rejected(self):
         result, pages = self.build(r"| Jev | Glossary | A fourth field | [Guide](https://example.org/jev) |")
