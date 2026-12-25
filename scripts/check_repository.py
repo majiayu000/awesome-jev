@@ -5,12 +5,56 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-# A linked badge has two destinations: the surrounding link and the image.
-# Look ahead without consuming either, so the image is checked on its own too.
 # A same-line title is display text; validate the destination alone.
-LINK_TITLE = r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*"""
-LINK = re.compile(rf"(?=\[(?:[^\[\]\n]|!\[[^\]\n]*\]\([^\s)]+{LINK_TITLE}\))*\]\(([^\s)]+){LINK_TITLE}\))")
+LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*\)""")
 errors = []
+
+
+def destination(text, start):
+    """Read a bare destination without cutting it off at an inner ')'."""
+    depth = 0
+    i = start
+    while i < len(text):
+        char = text[i]
+        if char.isspace():
+            break
+        if char == '\\' and text[i + 1:i + 2] in ('(', ')', '\\'):
+            i += 2
+            continue
+        if char == '(':
+            depth += 1
+        elif char == ')':
+            if not depth:
+                break
+            depth -= 1
+        i += 1
+    end = LINK_END.match(text, i)
+    if depth or i == start or not end:
+        return None
+    return re.sub(r'\\([\\()])', r'\1', text[start:i]), end.end()
+
+
+def inline_links(text):
+    """Yield label-end and destination-end offsets plus the decoded bare target."""
+    depth = 0
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char == '\n':
+            depth = 0
+        elif char == '\\' and text[i + 1:i + 2] in ('[', ']', '\\'):
+            i += 2
+            continue
+        elif char == '[':
+            depth += 1
+        elif char == ']' and depth:
+            depth -= 1
+            if text.startswith('(', i + 1) and (parsed := destination(text, i + 2)):
+                url, end = parsed
+                yield i, end, url
+                i = end  # Skip the title, but keep any surrounding linked badge open.
+                continue
+        i += 1
 
 
 def markdown_prose(path):
@@ -30,7 +74,7 @@ def markdown_prose(path):
 
 
 def links(path):
-    return LINK.findall(markdown_prose(path))
+    return [url for _, _, url in inline_links(markdown_prose(path))]
 
 
 def anchors(path):
@@ -39,7 +83,8 @@ def anchors(path):
     for heading in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.MULTILINE):
         # Slugs use the visible heading, not closing hashes or link destinations.
         heading = re.sub(r"[ \t]+#+[ \t]*$", "", heading).strip(" \t")
-        heading = re.sub(rf"\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*{LINK_TITLE}\)", r"\1", heading)
+        for label_end, end, _ in reversed(list(inline_links(heading))):
+            heading = heading[:label_end + 1] + heading[end:]
         slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         candidate, suffix = slug, 0
         while candidate in result:

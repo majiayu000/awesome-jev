@@ -69,3 +69,28 @@ class RepositoryLinkTests(unittest.TestCase):
             'docs/SOURCE.md': '# Sources',
         })
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_balanced_destinations_keep_full_local_path_and_fragment(self):
+        page = 'guides/notes_(draft_(v2)).md'
+        result = self.check(f'[read]({page}#summary "Guide")', {page: '# Summary'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.check(f'[read]({page}#absent)', {page: '# Summary'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'missing anchor {page}#absent', result.stderr)
+
+    def test_bilingual_parity_does_not_collapse_distinct_url_suffixes(self):
+        prefix = 'https://example.org/guide_(cli)'
+        result = self.check(f'[guide]({prefix}/start)', {
+            'README_zh.md': f'[指南]({prefix}/other)',
+        })
+        self.assertNotEqual(result.returncode, 0)
+        for suffix in ('/start', '/other'):
+            self.assertIn(f'README language mismatch: {prefix}{suffix}', result.stderr)
+
+    def test_escaped_parentheses_in_a_linked_image_and_its_outer_target(self):
+        result = self.check(r'[![badge](badge_\(new\).svg)](manual_(cli).md)')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing target badge_(new).svg',
+            'README.md: missing target manual_(cli).md',
+        })
