@@ -102,6 +102,14 @@ class NoRedirect(request.HTTPRedirectHandler):
         return None
 
 
+def unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Do not let JSON member order decide which answer the router consumes."""
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Ambiguous JSON object: repeated member name.")
+    return result
+
+
 def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict[str, Any]:
     if not api_key.strip() or "\n" in api_key or "\r" in api_key:
         raise ValueError("Set a valid TYPESAFE_API_KEY in the environment.")
@@ -116,7 +124,7 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
         raw = res.read(1_000_001)
     if len(raw) > 1_000_000:
         raise ValueError("Response exceeds the tutorial's size limit.")
-    result = json.loads(raw)
+    result = json.loads(raw, object_pairs_hook=unique_members)
     if not isinstance(result, dict):
         raise ValueError("Expected a JSON object from the API.")
     return result

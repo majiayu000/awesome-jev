@@ -156,6 +156,36 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(kwargs["timeout"], 20)
         self.assertEqual(args[0].get_header("Authorization"), "Bearer test-key")
 
+    def test_wire_response_rejects_duplicate_members_before_routing(self):
+        # Construct the wire text directly: a Python dict cannot retain duplicate keys.
+        wire = json.dumps(self.response)
+        cases = {
+            "valid": wire,
+            "choice_last_billing": wire.replace('"choice": "billing"', '"choice": "other", "choice": "billing"'),
+            "choice_last_other": wire.replace('"choice": "billing"', '"choice": "billing", "choice": "other"'),
+            "whole_department": wire.replace('"department": {', '"department": null, "department": {'),
+            "probability": wire.replace('"billing": 0.9', '"billing": 0, "billing": 0.9'),
+        }
+        for name, body in cases.items():
+            with self.subTest(case=name), \
+                    patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                    patch.object(demo.request, "build_opener") as transport, \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                opener = transport.return_value
+                opener.open.return_value.__enter__.return_value.read.return_value = body.encode("utf-8")
+                code = demo.main(["--live"])
+                opener.open.assert_called_once()
+                if name == "valid":
+                    self.assertEqual(code, 0)
+                    self.assertEqual(json.loads(output.getvalue())["proposal"]["queue"], "billing")
+                    self.assertEqual(errors.getvalue(), "")
+                else:
+                    self.assertEqual(code, 2)
+                    self.assertEqual(output.getvalue(), "")
+                    self.assertEqual(json.loads(errors.getvalue()), {
+                        "queue": "human_review", "reason": "configuration_or_response_error",
+                    })
+
     def test_redirects_are_refused(self):
         self.assertIsNone(demo.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.org"))
 
