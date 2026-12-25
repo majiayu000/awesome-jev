@@ -43,3 +43,31 @@ class LinkedImageTests(unittest.TestCase):
     def test_valid_badge_and_adjacent_link(self):
         result = self.check("[![Checks](badge.svg)](README_zh.md) [next](README.md)")
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_local_targets_with_titles_are_still_checked(self):
+        for title in ('"Guide"', "'Guide'", '(Guide)', r'"A \"quoted\" guide"'):
+            with self.subTest(title=title):
+                result = self.check(f"[Guide](missing.md {title})")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stderr.strip(), "README.md: missing target missing.md")
+
+    def test_titled_badge_and_outer_target_are_both_checked(self):
+        result = self.check('[![Checks](missing.svg "Status image")](absent.md "Open checks")')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            "README.md: missing target missing.svg", "README.md: missing target absent.md",
+        })
+
+    def test_readme_parity_compares_destinations_not_localized_titles(self):
+        english = '[Guide](https://example.org/start "Open guide")'
+        matching = "[指南](https://example.org/start '打开指南')"
+        self.assertEqual(self.check(english, matching).returncode, 0)
+        result = self.check(english, matching.replace("/start", "/other"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("README language mismatch: https://example.org/start", result.stderr)
+        self.assertIn("README language mismatch: https://example.org/other", result.stderr)
+
+    def test_titled_heading_link_uses_its_visible_label_for_the_anchor(self):
+        result = self.check("[go](README_zh.md#quick-start)",
+                            '## [Quick start](README.md "Open the guide")')
+        self.assertEqual(result.returncode, 0, result.stderr)
