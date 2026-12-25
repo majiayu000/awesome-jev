@@ -59,6 +59,26 @@ class RoutingTests(unittest.TestCase):
             self.answer["probabilities"] = probabilities
             self.assertEqual(demo.propose_queue(self.response, 0.65)["reason"], "invalid_response")
 
+    def test_out_of_range_json_integers_use_review_fallback(self):
+        for field in ("confidence", "probabilities"):
+            for value in (10**400, -(10**400)):
+                with self.subTest(field=field, negative=value < 0):
+                    response = copy.deepcopy(self.response)
+                    department = response["answers"]["department"]
+                    if field == "confidence":
+                        department[field] = value
+                    else:
+                        department[field]["billing"] = value
+                    wire = json.dumps(response).encode("utf-8")
+                    with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                            patch.object(demo.request, "build_opener") as opener, \
+                            redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                        opener.return_value.open.return_value.__enter__.return_value.read.return_value = wire
+                        self.assertEqual(demo.main(["--live"]), 2)
+                    self.assertEqual(json.loads(output.getvalue())["proposal"],
+                                     {"queue": "human_review", "reason": "invalid_response"})
+                    self.assertEqual(errors.getvalue(), "")
+
     def test_choice_must_match_distribution_maximum(self):
         self.answer["choice"] = "technical"
         self.assertEqual(demo.propose_queue(self.response, 0.65)["reason"], "invalid_response")

@@ -36,7 +36,8 @@ DEMO = {
 
 
 def unit_interval(value: Any) -> bool:
-    return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1
+    # A bounded comparison also rejects NaN/infinity without converting integers to float.
+    return type(value) in (int, float) and 0 <= value <= 1
 
 
 def make_payload(ticket: str, model: str) -> dict[str, Any]:
