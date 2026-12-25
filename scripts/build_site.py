@@ -139,7 +139,8 @@ def build():
         category_head = category_head.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="./"', 'href="../"').replace('href="#featured"', 'href="../#featured"').replace('href="#learn"', 'href="../#learn"')
         intro = f'<section class="category-intro shell"><a class="text-link" href="../#resources">← 返回完整目录</a><p class="eyebrow">EXPLORE JEV</p><h1>{html.escape(label)}</h1><p>{html.escape(description)}</p></section>'
         category_catalog = catalog.replace('找到你需要的下一步。', '浏览本分类资源。')
-        category_catalog = category_catalog.replace('class="mobile-category"', 'class="sr-only"')
+        # The page is already scoped. Keep the select for the shared script, outside the tab order.
+        category_catalog = category_catalog.replace('class="mobile-category"', 'hidden')
         category_catalog = re.sub(r'<div class="category-buttons".*?</div>', '', category_catalog)
         category_catalog = category_catalog.replace('id="grid" class=', f'id="grid" data-label="{html.escape(label)}" class=')
         outputs[f'categories/{key}.html'] = render(category_head + '<main>' + intro + category_catalog + '</main>' + footer, key, '../')
