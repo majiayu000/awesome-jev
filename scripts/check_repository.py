@@ -49,17 +49,21 @@ def anchors(path):
     return result
 
 
-# Historical research and the separately maintained website are outside this check.
+# Historical research and generated website HTML are outside this Markdown check.
 files = list(ROOT.glob("*.md"))
 for folder in ("taxonomy", "patterns", "catalog", "updates", "guides", "examples"):
     files.extend((ROOT / folder).glob("*.md"))
+published = ROOT / "docs"
+files.extend(published.rglob("*.md"))
 for path in files:
     for link in links(path):
         parsed = urlsplit(link)
         if parsed.scheme or parsed.netloc:
             continue
         target = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
-        if not target.exists():
+        if path.is_relative_to(published) and not target.is_relative_to(published):
+            errors.append(f"{path.relative_to(ROOT)}: outside published docs: {link}")
+        elif not target.exists():
             errors.append(f"{path.relative_to(ROOT)}: missing target {link}")
         elif parsed.fragment and target.suffix == ".md":
             if unquote(parsed.fragment) not in anchors(target):
