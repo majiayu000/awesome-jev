@@ -56,9 +56,23 @@ def bare_link_destination(text, start):
     return re.sub(r'\\([\\()])', r'\1', text[start:i]), end.end()
 
 
+def prose_lines(markdown):
+    """Yield top-level Markdown lines outside backtick or tilde code fences."""
+    fence = None
+    for line in markdown.splitlines():
+        match = re.fullmatch(r' {0,3}(`{3,}|~{3,})(.*)', line)
+        if fence is not None:
+            if match and match[1].startswith(fence) and not match[2].strip(' \t'):
+                fence = None
+        elif match and (match[1][0] == '~' or '`' not in match[2]):
+            fence = match[1]
+        else:
+            yield line
+
+
 def chinese_descriptions(readme):
     descriptions = {}
-    for line in readme.splitlines():
+    for line in prose_lines(readme):
         if not line.startswith('- ['):
             continue
         match = INLINE_LINK_START.match(line, 2)
@@ -80,7 +94,7 @@ def build():
     # Reuse maintained Chinese descriptions instead of a second translation database.
     chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text(encoding='utf-8'))
     category_id = category = ''
-    for line in (ROOT / 'catalog/FULL.md').read_text(encoding='utf-8').splitlines():
+    for line in prose_lines((ROOT / 'catalog/FULL.md').read_text(encoding='utf-8')):
         if match := re.fullmatch(r'<a id="([^"]+)"></a>', line):
             category_id = match[1]
         elif line.startswith('## ') and category_id:
