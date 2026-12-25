@@ -12,6 +12,7 @@ class Page(HTMLParser):
     def __init__(self, content):
         super().__init__()
         self.links, self.assets, self.ids, self.categories = [], [], set(), []
+        self.category_labels = []
         self.canonical, self.h1 = None, 0
         self.feed(content)
 
@@ -19,6 +20,8 @@ class Page(HTMLParser):
         attrs = dict(attrs)
         if attrs.get('id'):
             self.ids.add(attrs['id'])
+        if tag == 'label' and attrs.get('for') == 'category':
+            self.category_labels.append(attrs)
         if tag == 'a':
             self.links.append(attrs.get('href', ''))
         if tag == 'script' or tag == 'img':
@@ -49,6 +52,15 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(set(page.categories), {key})
                 categories.update(page.categories)
         self.assertEqual(categories, home)
+
+    def test_category_picker_is_hidden_only_on_scoped_pages(self):
+        for name, page in self.pages.items():
+            with self.subTest(name=name):
+                # Keep the select for shared search/reset logic; remove the redundant
+                # focus stop on category pages, but retain the homepage mobile picker.
+                self.assertIn('category', page.ids)
+                self.assertEqual(len(page.category_labels), 1)
+                self.assertEqual('hidden' in page.category_labels[0], name != 'index.html')
 
     def test_extra_categories_use_url_keys_on_each_platform(self):
         outputs = {'categories/agents.html': 'generated'}
