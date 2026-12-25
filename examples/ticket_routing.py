@@ -153,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         }, ensure_ascii=False, indent=2, allow_nan=False))
         return 0 if proposal["reason"] != "invalid_response" else 2
     except error.HTTPError as exc:
+        exc.close()
         reason = f"http_{exc.code}"
     except (error.URLError, TimeoutError, OSError, HTTPException):
         reason = "network_or_timeout"
