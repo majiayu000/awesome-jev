@@ -3,7 +3,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from collections import Counter
 from html.parser import HTMLParser
-from pathlib import PurePosixPath
+from pathlib import PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit, unquote
 import build_site
 
@@ -50,6 +50,17 @@ class SiteTests(unittest.TestCase):
                 categories.update(page.categories)
         self.assertEqual(categories, home)
 
+    def test_extra_categories_use_url_keys_on_each_platform(self):
+        outputs = {'categories/agents.html': 'generated'}
+        for path_type in (PurePosixPath, PureWindowsPath):
+            with self.subTest(platform=path_type.__name__):
+                docs = path_type('checkout', 'docs')
+                known = docs / 'categories' / 'agents.html'
+                obsolete = docs / 'categories' / 'former.html'
+                self.assertEqual(build_site.unexpected_category_pages([known], docs, outputs), [])
+                self.assertEqual(build_site.unexpected_category_pages([known, obsolete], docs, outputs),
+                                 ['categories/former.html'])
+
     def test_canonicals_and_sitemap_cover_all_pages(self):
         locations = {node.text for node in ET.fromstring(self.outputs['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
         self.assertEqual(locations, {page.canonical for page in self.pages.values()})
@@ -68,7 +79,7 @@ class SiteTests(unittest.TestCase):
                 path = ((root / name).parent / unquote(parsed.path)).resolve() if parsed.path else root / name
                 if parsed.path.endswith('/'):
                     path /= 'index.html'
-                relative = str(path.relative_to(root))
+                relative = path.relative_to(root).as_posix()
                 self.assertTrue(relative in self.outputs or path.is_file(), (name, link))
                 if parsed.fragment and relative in self.pages:
                     self.assertIn(unquote(parsed.fragment), self.pages[relative].ids, (name, link))
