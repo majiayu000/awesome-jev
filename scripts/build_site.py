@@ -63,6 +63,12 @@ def chinese_descriptions(readme):
     return descriptions
 
 
+def unexpected_category_pages(paths, docs, outputs):
+    """Compare native filesystem paths with the POSIX keys used for site URLs."""
+    keys = (path.relative_to(docs).as_posix() for path in paths)
+    return sorted(key for key in keys if key not in outputs)
+
+
 def build():
     cards, categories = [], {}
     # Reuse maintained Chinese descriptions instead of a second translation database.
@@ -209,7 +215,8 @@ if __name__ == '__main__':
     outputs = build()
     if args.check:
         stale = [name for name, content in outputs.items() if not (ROOT / 'docs' / name).exists() or (ROOT / 'docs' / name).read_text(encoding='utf-8') != content]
-        extra = [str(path.relative_to(ROOT / 'docs')) for path in (ROOT / 'docs/categories').glob('*.html') if str(path.relative_to(ROOT / 'docs')) not in outputs]
+        docs = ROOT / 'docs'
+        extra = unexpected_category_pages((docs / 'categories').glob('*.html'), docs, outputs)
         if stale or extra:
             raise SystemExit('Website is stale: ' + ', '.join(stale + extra) + '. Run python3 scripts/build_site.py.')
         print('Website pages and sitemap match the catalog and Chinese README.')
