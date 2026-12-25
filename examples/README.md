@@ -30,7 +30,9 @@ The request contains three independent questions about the same ticket: departme
 
 真实调用需要 TypeSafe API 访问权限与密钥，可能产生费用。先查看[官方快速入门](https://docs.typesafe.ai/introduction/quickstart)和账户中的当前额度/计费说明。默认只发送仓库内的合成工单，不发送真实客户资料。
 
-A live request requires a TypeSafe API key and may incur charges. The prompt below reads your key without putting its literal value in shell history. Never commit credentials. The default ticket is synthetic.
+真实调用必须完整输入 `--live`；缩写会报错，不会发出请求。
+
+Spell out `--live` to opt in; abbreviated flags are rejected before sending a request. A live request requires a TypeSafe API key and may incur charges. The prompt below reads your key without putting its literal value in shell history. Never commit credentials. The default ticket is synthetic.
 
 ```bash
 export TYPESAFE_API_KEY="$(python3 -c 'import getpass; print(getpass.getpass("TypeSafe API key: "))')"

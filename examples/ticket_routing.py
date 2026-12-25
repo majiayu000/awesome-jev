@@ -131,7 +131,7 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--live", action="store_true", help="Opt in to one potentially billable API call")
     parser.add_argument("--ticket", help="Synthetic/non-sensitive ticket; live mode only")
     parser.add_argument("--model", default="jev-latest", help="Use an available pinned model for repeatable evaluations")
@@ -153,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         }, ensure_ascii=False, indent=2, allow_nan=False))
         return 0 if proposal["reason"] != "invalid_response" else 2
     except error.HTTPError as exc:
+        exc.close()
         reason = f"http_{exc.code}"
     except (error.URLError, TimeoutError, OSError, HTTPException):
         reason = "network_or_timeout"
