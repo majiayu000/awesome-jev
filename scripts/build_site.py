@@ -87,6 +87,11 @@ def prose_lines(markdown):
             yield line
 
 
+def translation_key(url):
+    """Treat a bare HTTP origin as '/', but preserve paths, queries and fragments."""
+    return re.sub(r'^(https?://[^/?#]+)(?=[?#]|$)', r'\1/', url, count=1)
+
+
 def chinese_descriptions(readme):
     descriptions = {}
     for line in prose_lines(readme):
@@ -96,7 +101,7 @@ def chinese_descriptions(readme):
         if match and (parsed := link_destination(line, match.end())):
             url, end = parsed
             if url.startswith('https://') and line.startswith(' - ', end):
-                descriptions[url.rstrip('/')] = line[end + 3:]
+                descriptions[translation_key(url)] = line[end + 3:]
     return descriptions
 
 
@@ -143,7 +148,7 @@ def build():
                 if parsed.scheme not in ('https', 'http') or not parsed.netloc or parsed.username or parsed.password:
                     raise ValueError(f'Invalid resource URL: {url}')
             # Secondary links can be shared documentation or an upstream project.
-            translated = chinese.get(links[0][1].rstrip('/'), '')
+            translated = chinese.get(translation_key(links[0][1]), '')
             translation_html = f'<p class="resource-zh" lang="zh-CN">{html.escape(translated)}</p>' if translated and translated != description else ''
             link_html = ' · '.join(f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>' for label, url in links)
             domain = urlsplit(links[0][1]).hostname
