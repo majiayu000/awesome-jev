@@ -47,6 +47,30 @@ class CatalogURLTests(unittest.TestCase):
                 self.assertFalse("上游项目专属说明" in content, name)
                 self.assertIn(f'<a href="{upstream}">Upstream documentation</a>', content)
 
+    def test_translation_keeps_path_query_and_fragment_trailing_slashes(self):
+        for prefix in ("https://example.org/guide", "https://example.org/?next=guide",
+                       "https://example.org/#guide"):
+            for primary, other in ((prefix, prefix + "/"), (prefix + "/", prefix)):
+                with self.subTest(primary=primary):
+                    pages = self.build(
+                        f"[Guide]({primary})",
+                        f"- [Exact]({primary}) - 准确说明\n- [Different]({other}) - 其他资源说明\n",
+                    )
+                    for name, content in pages.items():
+                        self.assertIn('<p class="resource-zh" lang="zh-CN">准确说明</p>', content, name)
+                        self.assertNotIn("其他资源说明", content, name)
+
+    def test_bare_origin_and_root_path_still_share_a_translation(self):
+        origin = "https://example.org"
+        for suffix in ("", "?lang=zh", "#start"):
+            with self.subTest(suffix=suffix):
+                pages = self.build(
+                    f"[Guide]({origin}{suffix})",
+                    f"- [Root]({origin}/{suffix}) - 根目录说明\n",
+                )
+                for name, content in pages.items():
+                    self.assertIn('<p class="resource-zh" lang="zh-CN">根目录说明</p>', content, name)
+
     def test_balanced_parentheses_and_url_suffix_survive(self):
         guide = "https://example.org/Topic_(ML_(research))?mode=notes&view=code#results"
         manual = "https://example.org/manual_(cli)#usage"
