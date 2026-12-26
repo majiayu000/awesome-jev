@@ -130,6 +130,24 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
                 api.assert_not_called()
 
+    def test_model_selection_requires_live_mode(self):
+        for flag in (["--model", "synthetic-pinned"], ["--model=jev-latest"]):
+            with self.subTest(flag=flag), patch.object(demo, "call_api") as api, \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                with self.assertRaises(SystemExit) as failure:
+                    demo.main(flag)
+                self.assertEqual(failure.exception.code, 2)
+                self.assertIn("--model requires --live", errors.getvalue())
+                self.assertEqual(output.getvalue(), "")
+                api.assert_not_called()
+
+    def test_live_model_selection_and_default_reach_the_request(self):
+        for flags, expected in (([], "jev-latest"), (["--model", "synthetic-pinned"], "synthetic-pinned")):
+            with self.subTest(flags=flags), patch.object(demo, "call_api", return_value=self.response) as api, \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(demo.main(["--live", *flags]), 0)
+                self.assertEqual(api.call_args.args[0]["model"], expected)
+
     def test_demo_rejects_custom_ticket(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             demo.main(["--ticket", "Do not pretend this was classified"])
