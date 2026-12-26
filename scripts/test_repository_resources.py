@@ -32,6 +32,24 @@ class RepositoryResourceTests(unittest.TestCase):
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_resource_lists_reject_non_json_numeric_tokens(self):
+        template = '[{"name":"Sample","site_url":"https://example.org","meta":{"score":%s}}]'
+        for path in self.files:
+            for token in ('NaN', 'Infinity', '-Infinity'):
+                with self.subTest(path=path, token=token):
+                    path.write_text(template % token, encoding='utf-8')
+                    result = self.check()
+                    self.assertNotEqual(result.returncode, 0)
+                    relative = path.relative_to(self.script.parent.parent)
+                    self.assertIn(f'{relative}: invalid JSON number: {token}', result.stderr)
+                    self.assertNotIn('Traceback', result.stderr)
+            for token in ('null', '0', '-2.5e3', '"NaN"', '"Infinity"', '"-Infinity"'):
+                with self.subTest(path=path, token=token):
+                    path.write_text(template % token, encoding='utf-8')
+                    result = self.check()
+                    self.assertEqual(result.returncode, 0, result.stderr)
+            path.write_text(json.dumps(self.valid), encoding='utf-8')
+
     def test_invalid_resource_after_good_records_is_reported(self):
         for path in self.files:
             for record in (None, {'name': '   ', 'site_url': 'https://example.org'},

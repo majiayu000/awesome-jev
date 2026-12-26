@@ -156,9 +156,14 @@ def has_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def reject_non_json_number(token):
+    # Python's decoder otherwise accepts constants that strict JSON readers reject.
+    raise ValueError(f"invalid JSON number: {token}")
+
+
 for path in (ROOT / "catalog/entries.json", ROOT / "docs/data/entries.json"):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_non_json_number)
         if not isinstance(data, list) or not data:
             errors.append(f"{path.relative_to(ROOT)}: expected a nonempty resource list")
             continue
