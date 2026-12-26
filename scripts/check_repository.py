@@ -58,14 +58,20 @@ def inline_links(text):
 
 
 def markdown_prose(path):
-    """Ignore top-level fenced examples in both link and anchor checks."""
+    """Exclude top-level fenced examples and HTML comment blocks from checks."""
     fence = None
+    in_comment = False
     prose = []
     for line in path.read_text(encoding="utf-8-sig").split("\n"):
+        if in_comment:
+            in_comment = "-->" not in line
+            continue
         match = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
         if fence:
             if match and match[1].startswith(fence) and not match[2].strip(" \t"):
                 fence = None
+        elif re.match(r" {0,3}<!--", line):
+            in_comment = "-->" not in line
         elif match and (match[1][0] == "~" or "`" not in match[2]):
             fence = match[1]
         else:

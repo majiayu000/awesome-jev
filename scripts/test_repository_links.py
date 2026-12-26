@@ -33,6 +33,27 @@ class RepositoryLinkTests(unittest.TestCase):
                                     f'[sample](https://example.org)\n{fence}   \n')
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_commented_links_do_not_require_files_or_translations(self):
+        text = ('   <!-- [old](missing.md) -->\n'
+                '<!-- review notes\n[external](https://example.org/draft)\n'
+                '~~~\n-->\n[visible](missing-visible.md)\n')
+        result = self.check(text)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr.strip(), 'README.md: missing target missing-visible.md')
+
+    def test_comment_cannot_supply_an_anchor(self):
+        result = self.check('[go](#archived) [go](#retired)\n'
+                            '<!-- withdrawn section\n## Archived\n<a id="retired"></a>\n-->\n')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing anchor #archived', 'README.md: missing anchor #retired',
+        })
+
+    def test_comment_opener_inside_fence_does_not_hide_visible_links(self):
+        result = self.check('```md\n<!--\n```\n[visible](missing-visible.md)\n')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr.strip(), 'README.md: missing target missing-visible.md')
+
     def test_examples_cannot_supply_real_anchors(self):
         result = self.check('```md\n# Demo\n<a id="sample"></a>\n```\n'
                             '[go](#demo) [go](#sample)\n')
