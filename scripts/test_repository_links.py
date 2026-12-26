@@ -91,6 +91,28 @@ class RepositoryLinkTests(unittest.TestCase):
         })
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_angle_destinations_check_paths_with_spaces_and_literal_parentheses(self):
+        path = 'guides/setup guide (v2.md'
+        existing = {path: '# Install'}
+        result = self.check(f'[manual](<{path}#install> "Guide")', existing)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.check(f'[manual](<{path}#missing>) [next](<next guide.md>)', existing)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            f'README.md: missing anchor {path}#missing',
+            'README.md: missing target next guide.md',
+        })
+
+    def test_angle_delimiters_are_not_part_of_local_or_external_targets(self):
+        url = 'https://example.org/manual_(2'
+        result = self.check(f'[index](<guides/index.md>) [manual](<{url}>)', {
+            'guides/index.md': '# Index', 'README_zh.md': f'[手册](<{url}>)',
+        })
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.check(f'[manual](<{url}>)')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr.strip(), f'README language mismatch: {url}')
+
     def test_balanced_destinations_keep_full_local_path_and_fragment(self):
         page = 'guides/notes_(draft_(v2)).md'
         result = self.check(f'[read]({page}#summary "Guide")', {page: '# Summary'})
