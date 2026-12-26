@@ -85,6 +85,32 @@ class CatalogURLTests(unittest.TestCase):
                         self.assertTrue('<p class="resource-zh" lang="zh-CN">使用说明</p>' in content, name)
                         self.assertFalse(noise in content, name)
 
+    def test_angle_destinations_keep_primary_target_translation_and_secondary_link(self):
+        guide = "https://example.org/guide(v2?lang=zh&view=full"
+        manual = "https://example.org/manual)"
+        noise = "https://example.org/not-a-resource"
+        pages = self.build(
+            f'[Guide](<{guide}> "Read [notes]({noise})") · [Manual](<{manual}>)',
+            f"- [Handbook](<{guide}> '中文标题') - 尖括号链接说明\n",
+        )
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                href = guide.replace("&", "&amp;")
+                self.assertIn(f'<h3><a href="{href}">Handbook</a>', content)
+                self.assertIn(f'<a href="{href}">Guide</a>', content)
+                self.assertIn(f'<a href="{manual}">Manual</a>', content)
+                self.assertIn('<p class="resource-zh" lang="zh-CN">尖括号链接说明</p>', content)
+                self.assertNotIn(noise, content)
+
+    def test_angle_primary_is_not_silently_replaced_by_a_bare_secondary(self):
+        guide = "https://example.org/guide(v2"
+        manual = "https://example.org/manual"
+        pages = self.build(f"[Guide](<{guide}>) · [Manual]({manual})", "")
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                self.assertIn(f'<h3><a href="{guide}">Handbook</a>', content)
+                self.assertIn(f'<a href="{manual}">Manual</a>', content)
+
     def test_plain_and_percent_encoded_urls_are_not_rewritten(self):
         guide = "https://example.org/notes"
         manual = "https://example.org/topic_%28research%29#intro"
