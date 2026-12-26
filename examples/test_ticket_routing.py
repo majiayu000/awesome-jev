@@ -41,6 +41,28 @@ class RoutingTests(unittest.TestCase):
             with self.subTest(response=response):
                 self.assertEqual(demo.propose_queue(response, 0.65)["reason"], "invalid_response")
 
+    def test_rejected_answers_are_not_echoed_by_the_cli(self):
+        marker = "synthetic-provider-diagnostic"
+        for answers in (marker, {"department": {"type": "unexpected", "detail": marker}}):
+            with self.subTest(answers=answers), \
+                    patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                    patch.object(demo.request, "build_opener") as transport, \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                body = json.dumps({"answers": answers}).encode("utf-8")
+                transport.return_value.open.return_value.__enter__.return_value.read.return_value = body
+                self.assertEqual(demo.main(["--live"]), 2)
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["proposal"], {"queue": "human_review", "reason": "invalid_response"})
+                self.assertNotIn(marker, output.getvalue() + errors.getvalue())
+                self.assertIsNone(report["answers"])
+
+    def test_valid_answers_remain_available_on_an_expected_abstention(self):
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(demo.main(["--threshold", "0.99"]), 0)
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["proposal"]["reason"], "below_example_threshold")
+        self.assertEqual(report["answers"], self.response["answers"])
+
     def test_unknown_choice_abstains(self):
         for choice in ("refund_money", [], None):
             self.answer["choice"] = choice

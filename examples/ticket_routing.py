@@ -145,13 +145,14 @@ def main(argv: list[str] | None = None) -> int:
         payload = make_payload(args.ticket if args.ticket is not None else SAMPLE, args.model)
         response = call_api(payload, os.environ.get("TYPESAFE_API_KEY", "")) if args.live else DEMO
         proposal = propose_queue(response, args.threshold)
+        invalid_response = proposal["reason"] == "invalid_response"
         print(json.dumps({
             "mode": "live_api" if args.live else "demo_fixture_not_a_model_result",
             "threshold": args.threshold,
-            "answers": response.get("answers"),
+            "answers": None if invalid_response else response["answers"],
             "proposal": proposal,
         }, ensure_ascii=False, indent=2, allow_nan=False))
-        return 0 if proposal["reason"] != "invalid_response" else 2
+        return 2 if invalid_response else 0
     except error.HTTPError as exc:
         exc.close()
         reason = f"http_{exc.code}"
