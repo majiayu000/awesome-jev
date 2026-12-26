@@ -11,6 +11,7 @@ LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\(
 # Angle-delimited destinations allow spaces and unbalanced parentheses. An
 # escaped angle bracket is content; an unescaped one ends or invalidates the target.
 ANGLE_DESTINATION = re.compile(r"<((?:\\[^\r\n]|[^<>\\\r\n])*)>")
+BACKTICKS_OR_EOL = re.compile(r"`+|\n")
 errors = []
 
 
@@ -53,8 +54,20 @@ def inline_links(text):
         char = text[i]
         if char == '\n':
             depth = 0
-        elif char == '\\' and text[i + 1:i + 2] in ('[', ']', '\\'):
+        elif char == '\\' and text[i + 1:i + 2] in ('[', ']', '\\', '`'):
             i += 2
+            continue
+        elif char == '`':
+            # Inline-code contents are literal. Only a run of the same length
+            # closes a span; an unmatched opener is just ordinary punctuation.
+            opener = BACKTICKS_OR_EOL.match(text, i)
+            i = opener.end()
+            for token in BACKTICKS_OR_EOL.finditer(text, i):
+                if token[0] == '\n':
+                    break
+                if token[0] == opener[0]:
+                    i = token.end()
+                    break
             continue
         elif char == '[':
             depth += 1
