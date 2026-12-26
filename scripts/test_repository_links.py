@@ -33,6 +33,23 @@ class RepositoryLinkTests(unittest.TestCase):
                                     f'[sample](https://example.org)\n{fence}   \n')
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_same_line_code_spans_are_not_links_or_translation_targets(self):
+        text = ('Use `[local](sample.md)` and ``a ` [external](https://example.org/demo)``.\n'
+                'Then read [the `] example` guide](visible.md).\n')
+        ok = self.check(text, {'visible.md': '# Guide'})
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        result = self.check(text)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stderr.strip(), 'README.md: missing target visible.md')
+
+    def test_unmatched_and_escaped_backticks_do_not_hide_links(self):
+        result = self.check('An unmatched `` then ` [first](first.md)\n'
+                            r'An escaped \` before [second](second.md) and ` later')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing target first.md', 'README.md: missing target second.md',
+        })
+
     def test_commented_links_do_not_require_files_or_translations(self):
         text = ('   <!-- [old](missing.md) -->\n'
                 '<!-- review notes\n[external](https://example.org/draft)\n'
