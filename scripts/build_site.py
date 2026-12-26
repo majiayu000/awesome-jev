@@ -51,7 +51,7 @@ def link_destination(text, start):
             escaped = False
         elif char.isspace():
             break
-        elif char == '\\' and i + 1 < len(text) and text[i + 1] in r'\()':
+        elif char == '\\' and i + 1 < len(text) and text[i + 1] in punctuation:
             escaped = True
         elif char == '(':
             depth += 1
@@ -64,7 +64,7 @@ def link_destination(text, start):
     end = LINK_END.match(text, i)
     if depth or i == start or end is None:
         return None
-    return re.sub(r'\\([\\()])', r'\1', text[start:i]), end.end()
+    return re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], text[start:i]), end.end()
 
 
 def prose_lines(markdown):
