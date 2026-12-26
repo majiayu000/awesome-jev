@@ -57,13 +57,19 @@ def bare_link_destination(text, start):
 
 
 def prose_lines(markdown):
-    """Yield top-level Markdown lines outside backtick or tilde code fences."""
+    """Yield top-level lines outside code fences and HTML comment blocks."""
     fence = None
+    in_comment = False
     for line in markdown.splitlines():
+        if in_comment:
+            in_comment = '-->' not in line
+            continue
         match = re.fullmatch(r' {0,3}(`{3,}|~{3,})(.*)', line)
         if fence is not None:
             if match and match[1].startswith(fence) and not match[2].strip(' \t'):
                 fence = None
+        elif re.match(r' {0,3}<!--', line):
+            in_comment = '-->' not in line
         elif match and (match[1][0] == '~' or '`' not in match[2]):
             fence = match[1]
         else:

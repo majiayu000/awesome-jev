@@ -1,4 +1,4 @@
-"""Fenced examples in either Markdown source must not become published resources."""
+"""Hidden Markdown blocks must not become published resources or translations."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -51,3 +51,34 @@ class CatalogFenceTests(unittest.TestCase):
         for page in self.build(catalog, readme).values():
             self.assertIn('<p class="resource-zh" lang="zh-CN">真实用途</p>', page)
             self.assertNotIn('示例说明', page)
+
+    def test_commented_resources_and_translations_are_not_published(self):
+        def row(name):
+            return f'| {name} | Fixture. | [Docs](https://example.org/{name}) |\n'
+        catalog = ('<a id="official"></a>\n## Official\n' + row('first')
+                   + '\n   <!-- pending review\n' + row('withdrawn')
+                   + '<a id="apps"></a>\n## Hidden category\n~~~\n-->\n'
+                   + row('last'))
+        readme = ('- [First](https://example.org/first) - 公开说明\n'
+                  '<!-- editorial draft\n'
+                  '- [Draft](https://example.org/first) - 暂不发布\n-->\n')
+        pages = self.build(catalog, readme)
+        self.assertEqual(set(pages), {'index.html', 'categories/official.html'})
+        for name, page in pages.items():
+            with self.subTest(page=name):
+                self.assertNotIn('https://example.org/withdrawn', page)
+                self.assertNotIn('暂不发布', page)
+                self.assertIn('公开说明', page)
+                self.assertIn('https://example.org/first', page)
+                self.assertIn('https://example.org/last', page)
+
+    def test_comment_delimiters_inside_fences_cannot_hide_later_resources(self):
+        catalog = ('<a id="official"></a>\n## Official\n'
+                   '~~~md\n<!--\n~~~\n'
+                   '<!-- standalone note -->\n'
+                   '| Visible | Fixture. | [Docs](https://example.org/visible) |\n'
+                   '<!-- unclosed draft\n'
+                   '| Draft | Fixture. | [Docs](https://example.org/draft) |\n')
+        for page in self.build(catalog, '').values():
+            self.assertIn('https://example.org/visible', page)
+            self.assertNotIn('https://example.org/draft', page)
