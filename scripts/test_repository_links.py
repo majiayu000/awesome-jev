@@ -109,6 +109,25 @@ class RepositoryLinkTests(unittest.TestCase):
             'README.md: outside repository: /../',
         })
 
+    def test_nested_maintained_documents_check_their_own_links(self):
+        path = 'guides/setup/linux.md'
+        files = {path: '[read](../../README.md) [step](next.md#start)',
+                 'guides/setup/next.md': '# Start'}
+        result = self.check(f'[setup]({path})', files)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        files[path] += ' [missing](missing.md) [anchor](next.md#absent)'
+        result = self.check(f'[setup]({path})', files)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            f'{Path(path)}: missing target missing.md',
+            f'{Path(path)}: missing anchor next.md#absent',
+        })
+
+    def test_historical_research_stays_outside_the_maintained_scan(self):
+        result = self.check('', {'research/archived/note.md': '[old](missing.md)'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_published_markdown_reports_missing_local_targets(self):
         result = self.check('', {
             'docs/SOURCE.md': '[missing](overview.md)',
