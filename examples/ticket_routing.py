@@ -134,15 +134,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--live", action="store_true", help="Opt in to one potentially billable API call")
     parser.add_argument("--ticket", help="Synthetic/non-sensitive ticket; live mode only")
-    parser.add_argument("--model", default="jev-latest", help="Use an available pinned model for repeatable evaluations")
+    parser.add_argument("--model", help="Live mode only: model to request (default: jev-latest)")
     parser.add_argument("--threshold", type=float, default=0.65, help="Illustrative only, NOT a calibrated accuracy guarantee")
     args = parser.parse_args(argv)
     if not unit_interval(args.threshold):
         parser.error("--threshold must be between 0 and 1 and finite")
     if args.ticket is not None and not args.live:
         parser.error("--ticket requires --live; demo mode uses one fixed synthetic fixture")
+    if args.model is not None and not args.live:
+        parser.error("--model requires --live; the demo fixture is independent of any model")
     try:
-        payload = make_payload(args.ticket if args.ticket is not None else SAMPLE, args.model)
+        payload = make_payload(args.ticket if args.ticket is not None else SAMPLE,
+                               args.model if args.model is not None else "jev-latest")
         response = call_api(payload, os.environ.get("TYPESAFE_API_KEY", "")) if args.live else DEMO
         proposal = propose_queue(response, args.threshold)
         invalid_response = proposal["reason"] == "invalid_response"
