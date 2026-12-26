@@ -152,5 +152,23 @@ class CatalogURLTests(unittest.TestCase):
                 self.assertTrue(needle in content, f'{name} missing {needle}')
 
 
+    def test_bare_escaped_punctuation_matches_rendered_destination(self):
+        for escaped, url in (
+            (r'https://example.org/guide\_v2', 'https://example.org/guide_v2'),
+            (r'https://example.org/guide\-v2', 'https://example.org/guide-v2'),
+            (r'https://example.org/guide\!v2', 'https://example.org/guide!v2'),
+            (r'https://example.org/guide?lang=zh\&mode=read', 'https://example.org/guide?lang=zh&mode=read'),
+        ):
+            with self.subTest(escaped=escaped):
+                pages = self.build(
+                    f"[Guide]({escaped})",
+                    f"- [Handbook]({url}) - 准确说明\n",
+                )
+                href = url.replace('&', '&amp;')
+                for page, content in pages.items():
+                    self.assertIn(f'<a href="{href}">Guide</a>', content, page)
+                    self.assertIn('<p class="resource-zh" lang="zh-CN">准确说明</p>', content, page)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -30,7 +30,7 @@ def destination(text, start):
         char = text[i]
         if char.isspace():
             break
-        if char == '\\' and text[i + 1:i + 2] in ('(', ')', '\\'):
+        if char == '\\' and i + 1 < len(text) and text[i + 1] in punctuation:
             i += 2
             continue
         if char == '(':
@@ -43,7 +43,7 @@ def destination(text, start):
     end = LINK_END.match(text, i)
     if depth or i == start or not end:
         return None
-    return re.sub(r'\\([\\()])', r'\1', text[start:i]), end.end()
+    return re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], text[start:i]), end.end()
 
 
 def inline_links(text):

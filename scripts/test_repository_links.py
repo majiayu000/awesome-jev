@@ -154,3 +154,22 @@ class RepositoryLinkTests(unittest.TestCase):
             'README.md: missing target badge_(new).svg',
             'README.md: missing target manual_(cli).md',
         })
+
+    def test_bare_destinations_decode_markdown_punctuation(self):
+        # CommonMark backslash escapes apply to ASCII punctuation in bare
+        # destinations, not just parentheses or backslashes.
+        for target, escaped in (
+            ('guides/setup_v2.md', r'guides/setup\_v2.md'),
+            ('guides/guide-v2.md', r'guides/guide\-v2.md'),
+            ('guides/install!.md', r'guides/install\!.md'),
+            ('guides/manual.md', r'guides/manual\.md'),
+        ):
+            with self.subTest(escaped=escaped):
+                result = self.check(f'[manual]({escaped}#install)', {target: '# Install'})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                missing = self.check(f'[manual]({escaped}#absent)', {target: '# Install'})
+                self.assertIn(f'missing anchor {target}#absent', missing.stderr)
+        url = 'https://example.org/guide_v2?lang=zh&mode=read'
+        escaped = r'https://example.org/guide\_v2?lang=zh\&mode=read'
+        result = self.check(f'[Guide]({escaped})', {'README_zh.md': f'[手册]({url})'})
+        self.assertEqual(result.returncode, 0, result.stderr)
