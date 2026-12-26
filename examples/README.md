@@ -16,7 +16,7 @@ python3 -m unittest discover -s examples -v
 
 The first command prints `mode: demo_fixture_not_a_model_result` and proposes `billing`. The second raises an **illustrative** threshold and prints `human_review`. Both read the same hand-authored synthetic fixture; neither contacts a model. Demo mode rejects `--ticket` and `--model`: the fixture cannot classify new text or compare models.
 
-The request contains three independent questions about the same ticket: department (Choice), frustration (Score), and urgency (Noul). Only department controls the proposed queue. The code validates the Choice type, recognized options, finite confidence, probability keys, normalization, and selected maximum. These checks do not establish semantic correctness. The other answers are printed for inspection, not treated as validated action permissions.
+The request contains three independent questions about the same ticket: department (Choice), frustration (Score), and urgency (Noul). Only department controls the proposed queue. The code validates the Choice type, recognized options, finite confidence, probability keys, normalization, and selected maximum. These checks do not establish semantic correctness. The other answers are printed for inspection, not treated as validated action permissions. If your output encoding cannot represent the original text, the report uses JSON Unicode escapes. Parsing the JSON recovers the same text.
 
 ## 中文
 
@@ -24,7 +24,7 @@ The request contains three independent questions about the same ticket: departme
 
 在仓库根目录运行上方三条命令。第一条显示 `demo_fixture_not_a_model_result` 并建议 `billing`；第二条提高**演示阈值**后转为 `human_review`；第三条运行离线测试。
 
-两个演示命令使用同一份人工编写的数据，不调用模型。离线模式不接受 `--ticket` 或 `--model`：固定样例不能分类新工单，也不能用于比较模型。真实调用一次询问部门、情绪和紧急性；只有部门 Choice 用于建议队列。代码校验 Choice 类型、选项、有限置信度、概率键、归一化与最大值，不能因此保证语义判断正确。其余输出只展示，不用于动作授权。
+两个演示命令使用同一份人工编写的数据，不调用模型。离线模式不接受 `--ticket` 或 `--model`：固定样例不能分类新工单，也不能用于比较模型。真实调用一次询问部门、情绪和紧急性；只有部门 Choice 用于建议队列。代码校验 Choice 类型、选项、有限置信度、概率键、归一化与最大值，不能因此保证语义判断正确。其余输出只展示，不用于动作授权。若终端或管道的输出编码无法表示原文，报告会改用 JSON 的 Unicode 转义，解析后仍可得到原文。
 
 ## Live mode
 

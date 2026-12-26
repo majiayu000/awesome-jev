@@ -63,6 +63,32 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(report["proposal"]["reason"], "below_example_threshold")
         self.assertEqual(report["answers"], self.response["answers"])
 
+    def test_live_report_round_trips_unicode_on_legacy_stdout(self):
+        # Both text and member names must survive a pipe/console that cannot
+        # represent them. Replacement characters and Python's \\U escapes are
+        # not a lossless JSON serialization.
+        self.response["answers"]["frustration"]["说明"] = "示例 😀"
+        body = json.dumps(self.response, ensure_ascii=False).encode("utf-8")
+        for encoding, policy in (("ascii", "strict"), ("cp1252", "replace"),
+                                 ("ascii", "backslashreplace"), ("utf-8", "strict")):
+            for threshold, queue in (("0.65", "billing"), ("0.99", "human_review")):
+                with self.subTest(encoding=encoding, policy=policy, threshold=threshold):
+                    raw = io.BytesIO()
+                    with io.TextIOWrapper(raw, encoding=encoding, errors=policy, write_through=True) as stream, \
+                            patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                            patch.object(demo.request, "build_opener") as transport, \
+                            redirect_stdout(stream), redirect_stderr(io.StringIO()) as errors:
+                        transport.return_value.open.return_value.__enter__.return_value.read.return_value = body
+                        self.assertEqual(demo.main(["--live", "--threshold", threshold]), 0)
+                        transport.return_value.open.assert_called_once()
+                        serialized = raw.getvalue().decode(encoding)
+                        if encoding == "utf-8":
+                            self.assertIn("示例 😀", serialized)
+                        report = json.loads(serialized)
+                        self.assertEqual(report["answers"], self.response["answers"])
+                        self.assertEqual(report["proposal"]["queue"], queue)
+                        self.assertEqual(errors.getvalue(), "")
+
     def test_unknown_choice_abstains(self):
         for choice in ("refund_money", [], None):
             self.answer["choice"] = choice
