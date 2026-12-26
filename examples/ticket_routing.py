@@ -130,6 +130,19 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
     return result
 
 
+def print_report(report: dict[str, Any]) -> None:
+    text = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
+    # Check before writing: a replacement-mode stream can silently corrupt
+    # data instead of raising. Keep directly readable text when it fits.
+    encoding = getattr(sys.stdout, "encoding", None)
+    if encoding and not text.isascii():
+        try:
+            text.encode(encoding)
+        except UnicodeEncodeError:
+            text = json.dumps(report, indent=2, allow_nan=False)
+    print(text)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--live", action="store_true", help="Opt in to one potentially billable API call")
@@ -149,12 +162,12 @@ def main(argv: list[str] | None = None) -> int:
         response = call_api(payload, os.environ.get("TYPESAFE_API_KEY", "")) if args.live else DEMO
         proposal = propose_queue(response, args.threshold)
         invalid_response = proposal["reason"] == "invalid_response"
-        print(json.dumps({
+        print_report({
             "mode": "live_api" if args.live else "demo_fixture_not_a_model_result",
             "threshold": args.threshold,
             "answers": None if invalid_response else response["answers"],
             "proposal": proposal,
-        }, ensure_ascii=False, indent=2, allow_nan=False))
+        })
         return 2 if invalid_response else 0
     except error.HTTPError as exc:
         exc.close()
