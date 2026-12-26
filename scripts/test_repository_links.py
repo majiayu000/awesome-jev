@@ -84,6 +84,31 @@ class RepositoryLinkTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stderr.strip(), 'README.md: missing target missing.md')
 
+    def test_repository_root_links_work_from_nested_markdown(self):
+        result = self.check('[guide](/guides/setup%20notes.md#start)', {
+            'guides/setup notes.md': '# Start',
+            'guides/nested.md': '[readme](/README.md) [guide](/guides/setup%20notes.md#start)',
+        })
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_root_relative_links_still_check_missing_files_and_anchors(self):
+        result = self.check('[missing](/missing.md) [anchor](/guides/notes.md#missing)', {
+            'guides/notes.md': '# Start',
+        })
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing target /missing.md',
+            'README.md: missing anchor /guides/notes.md#missing',
+        })
+
+    def test_repository_links_cannot_escape_the_checkout(self):
+        result = self.check('[up](../) [root up](/../)')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: outside repository: ../',
+            'README.md: outside repository: /../',
+        })
+
     def test_published_markdown_reports_missing_local_targets(self):
         result = self.check('', {
             'docs/SOURCE.md': '[missing](overview.md)',
