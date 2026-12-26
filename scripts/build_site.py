@@ -3,6 +3,7 @@ import argparse
 import html
 import re
 from pathlib import Path
+from string import punctuation
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,8 +31,18 @@ INLINE_LINK_START = re.compile(r'\[([^\]\n]+)\]\(')
 LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*\)""")
 
 
-def bare_link_destination(text, start):
-    """Read a bare URL, then skip an optional same-line Markdown link title."""
+ANGLE_DESTINATION = re.compile(r"<((?:\\[^\r\n]|[^<>\\\r\n])*)>")
+
+
+def link_destination(text, start):
+    """Read an angle-delimited or balanced bare URL, then skip an optional title."""
+    if text.startswith('<', start):
+        target = ANGLE_DESTINATION.match(text, start)
+        if not target or not (end := LINK_END.match(text, target.end())):
+            return None
+        url = re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], target[1])
+        return url, end.end()
+
     depth = 0
     escaped = False
     for i in range(start, len(text)):
@@ -82,7 +93,7 @@ def chinese_descriptions(readme):
         if not line.startswith('- ['):
             continue
         match = INLINE_LINK_START.match(line, 2)
-        if match and (parsed := bare_link_destination(line, match.end())):
+        if match and (parsed := link_destination(line, match.end())):
             url, end = parsed
             if url.startswith('https://') and line.startswith(' - ', end):
                 descriptions[url.rstrip('/')] = line[end + 3:]
@@ -122,7 +133,7 @@ def build():
             pos = 0
             while match := INLINE_LINK_START.search(raw_links, pos):
                 pos = match.end()
-                if parsed := bare_link_destination(raw_links, pos):
+                if parsed := link_destination(raw_links, pos):
                     url, pos = parsed  # A title can itself contain link-looking text.
                     links.append((match[1], url))
             if not links:
