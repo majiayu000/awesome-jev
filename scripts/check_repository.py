@@ -135,9 +135,16 @@ for path in files:
         parsed = urlsplit(link)
         if parsed.scheme or parsed.netloc:
             continue
-        target = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
+        # In repository Markdown, GitHub resolves a leading slash from the
+        # repository root. Pages Markdown is served under a project subpath.
+        if parsed.path.startswith("/") and not path.is_relative_to(published):
+            target = (ROOT / unquote(parsed.path).lstrip("/")).resolve()
+        else:
+            target = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
         if path.is_relative_to(published) and not target.is_relative_to(published):
             errors.append(f"{path.relative_to(ROOT)}: outside published docs: {link}")
+        elif not target.is_relative_to(ROOT):
+            errors.append(f"{path.relative_to(ROOT)}: outside repository: {link}")
         elif not target.exists():
             errors.append(f"{path.relative_to(ROOT)}: missing target {link}")
         elif parsed.fragment and target.suffix == ".md":
