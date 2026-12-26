@@ -2,16 +2,27 @@
 import json
 import re
 from pathlib import Path
+from string import punctuation
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 # A same-line title is display text; validate the destination alone.
 LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*\)""")
+# Angle-delimited destinations allow spaces and unbalanced parentheses. An
+# escaped angle bracket is content; an unescaped one ends or invalidates the target.
+ANGLE_DESTINATION = re.compile(r"<((?:\\[^\r\n]|[^<>\\\r\n])*)>")
 errors = []
 
 
 def destination(text, start):
-    """Read a bare destination without cutting it off at an inner ')'."""
+    """Read an angle-delimited or balanced bare Markdown destination."""
+    if text.startswith('<', start):
+        target = ANGLE_DESTINATION.match(text, start)
+        if not target or not (end := LINK_END.match(text, target.end())):
+            return None
+        url = re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], target[1])
+        return url, end.end()
+
     depth = 0
     i = start
     while i < len(text):
@@ -35,7 +46,7 @@ def destination(text, start):
 
 
 def inline_links(text):
-    """Yield label-end and destination-end offsets plus the decoded bare target."""
+    """Yield label-end and destination-end offsets plus the decoded target."""
     depth = 0
     i = 0
     while i < len(text):
