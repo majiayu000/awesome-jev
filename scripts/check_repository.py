@@ -127,7 +127,7 @@ def anchors(path):
 # Historical research and generated website HTML are outside this Markdown check.
 files = list(ROOT.glob("*.md"))
 for folder in ("taxonomy", "patterns", "catalog", "updates", "guides", "examples"):
-    files.extend((ROOT / folder).glob("*.md"))
+    files.extend((ROOT / folder).rglob("*.md"))
 published = ROOT / "docs"
 files.extend(published.rglob("*.md"))
 for path in files:
