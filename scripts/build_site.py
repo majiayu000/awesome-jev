@@ -155,9 +155,26 @@ def translation_key(url):
     return f'{scheme.lower()}://{authority}{suffix}'
 
 
+# These introduce a block rather than another line of the resource description.
+DESCRIPTION_BLOCK = re.compile(
+    r'(?:[-+*]|\d{1,9}[.)]|#{1,6})(?:\s|$)|[><]|=+$|'
+    r'(?:-\s*){3,}$|(?:\*\s*){3,}$|(?:_\s*){3,}$'
+)
+
+
 def chinese_descriptions(readme):
     descriptions = {}
+    active = None
     for line in prose_lines(readme):
+        # A hard-wrapped paragraph in a "- " item normally uses a two-space
+        # hanging indent. Stop at block boundaries rather than consuming notes
+        # or examples that happen to follow a featured resource.
+        if active is not None and line.startswith('  '):
+            tail = line[2:].rstrip()
+            if tail and not tail[0].isspace() and not DESCRIPTION_BLOCK.match(tail):
+                descriptions[active] = descriptions[active].rstrip() + ' ' + tail
+                continue
+        active = None
         if not line.startswith('- ['):
             continue
         match = INLINE_LINK_START.match(line, 2)
@@ -165,6 +182,7 @@ def chinese_descriptions(readme):
             url, end = parsed
             if line.startswith(' - ', end) and (key := translation_key(url)):
                 descriptions[key] = line[end + 3:]
+                active = key
     return descriptions
 
 
