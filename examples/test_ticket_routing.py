@@ -29,6 +29,35 @@ class RoutingTests(unittest.TestCase):
     def test_demo_proposes_billing(self):
         self.assertEqual(demo.propose_queue(self.response, 0.65)["queue"], "billing")
 
+    def test_offline_choice_threshold_uses_consistent_confidence(self):
+        with patch.object(demo, "call_api") as api, redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(demo.main(["--threshold", "0.8"]), 0)
+            api.assert_not_called()
+        report = json.loads(output.getvalue())
+        answer = report["answers"]["department"]
+        probs = answer["probabilities"]
+        baseline = 1 / len(probs)
+        self.assertAlmostEqual(answer["confidence"], (max(probs.values()) - baseline) / (1 - baseline))
+        self.assertEqual(report["proposal"]["queue"], "billing")
+
+    def test_offline_score_describes_its_rubric_and_distribution(self):
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(demo.main([]), 0)
+        score = json.loads(output.getvalue())["answers"]["frustration"]
+        criteria = demo.make_payload(demo.SAMPLE, "jev-latest")["questions"]["frustration"]["criteria"]
+        legend = {str(i): label for i, label in enumerate(criteria)}
+        self.assertEqual(score["legend"], legend)
+        probs = score["probabilities"]
+        self.assertEqual(probs.keys(), legend.keys())
+        self.assertTrue(all(demo.unit_interval(p) for p in probs.values()))
+        self.assertAlmostEqual(sum(probs.values()), 1)
+        self.assertAlmostEqual(score["score"], sum(int(i) * p for i, p in probs.items()))
+        mode = int(max(probs, key=probs.get))
+        spread = sum(abs(int(i) - mode) * p for i, p in probs.items())
+        n = len(probs)
+        uniform_spread = sum(abs(i - (n - 1) / 2) for i in range(n)) / n
+        self.assertAlmostEqual(score["confidence"], max(0, 1 - spread / uniform_spread))
+
     def test_high_threshold_abstains(self):
         self.assertEqual(demo.propose_queue(self.response, 0.99)["queue"], "human_review")
 

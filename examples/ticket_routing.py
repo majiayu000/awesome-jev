@@ -21,15 +21,21 @@ OPTIONS = {
     "technical": "Bugs, errors or integration failures.",
     "other": "Anything outside these categories, ambiguous or insufficient information.",
 }
+FRUSTRATION_LEVELS = ("Calm and factual", "Frustrated but civil", "Very angry")
+
 # Hand-authored fixture, NOT an observed model response or an accuracy claim.
 DEMO = {
     "answers": {
         "department": {
             "type": "choice", "choice": "billing",
             "probabilities": {"billing": 0.90, "technical": 0.05, "other": 0.05},
-            "confidence": 0.70,
+            "confidence": 0.85,
         },
-        "frustration": {"type": "score", "score": 0.4, "confidence": 0.6},
+        "frustration": {
+            "type": "score", "score": 0.4, "confidence": 0.4,
+            "legend": {str(i): level for i, level in enumerate(FRUSTRATION_LEVELS)},
+            "probabilities": {"0": 0.6, "1": 0.4, "2": 0.0},
+        },
         "urgent": {"type": "noul", "noul": 0.2},
     }
 }
@@ -57,7 +63,7 @@ def make_payload(ticket: str, model: str) -> dict[str, Any]:
             "frustration": {
                 "type": "score",
                 "instructions": "How frustrated does the customer sound?",
-                "criteria": ["Calm and factual", "Frustrated but civil", "Very angry"],
+                "criteria": list(FRUSTRATION_LEVELS),
             },
             "urgent": {
                 "type": "noul",
