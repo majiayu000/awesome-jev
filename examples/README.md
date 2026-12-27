@@ -16,6 +16,8 @@ python3 -m unittest discover -s examples -v
 
 The first command prints `mode: demo_fixture_not_a_model_result` and proposes `billing`. The second raises an **illustrative** threshold and prints `human_review`. Both read the same hand-authored synthetic fixture; neither contacts a model. Demo mode rejects `--ticket` and `--model`: the fixture cannot classify new text or compare models.
 
+In the fixture, billing has probability 0.90 across three options, which gives Choice confidence 0.85. The [Score](https://docs.typesafe.ai/primitives/score) for frustration is 0.4 on a 0–2 scale: its probabilities are 0.6 for level 0 and 0.4 for level 1. The legend in the output names the levels. Neither number comes from a model run.
+
 The request contains three independent questions about the same ticket: department (Choice), frustration (Score), and urgency (Noul). Only department controls the proposed queue. The code validates the Choice type, recognized options, finite confidence, probability keys, normalization, and selected maximum. These checks do not establish semantic correctness. The other answers are printed for inspection, not treated as validated action permissions. If your output encoding cannot represent the original text, the report uses JSON Unicode escapes. Parsing the JSON recovers the same text.
 
 ## 中文
@@ -23,6 +25,8 @@ The request contains three independent questions about the same ticket: departme
 这个示例展示从输入、模型请求到队列建议的完整流程。只需要 Python 3.10+ 标准库，不需要安装依赖。程序不会真的移动工单、退款或执行模型生成的命令。
 
 在仓库根目录运行上方三条命令。第一条显示 `demo_fixture_not_a_model_result` 并建议 `billing`；第二条提高**演示阈值**后转为 `human_review`；第三条运行离线测试。
+
+演示数据给 billing 的概率是 0.90，三个选项对应的 Choice 置信度是 0.85。情绪 Score 是 0–2 量表上的 0.4，不是「有 40% 的概率烦躁」：0 级和 1 级的概率分别为 0.6 和 0.4，输出里的 legend 说明每一级的含义。
 
 两个演示命令使用同一份人工编写的数据，不调用模型。离线模式不接受 `--ticket` 或 `--model`：固定样例不能分类新工单，也不能用于比较模型。真实调用一次询问部门、情绪和紧急性；只有部门 Choice 用于建议队列。代码校验 Choice 类型、选项、有限置信度、概率键、归一化与最大值，不能因此保证语义判断正确。其余输出只展示，不用于动作授权。若终端或管道的输出编码无法表示原文，报告会改用 JSON 的 Unicode 转义，解析后仍可得到原文。
 
