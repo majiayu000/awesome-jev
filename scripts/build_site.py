@@ -139,15 +139,20 @@ def resource_host(url):
 
 
 def translation_key(url):
-    """Match web schemes case-insensitively; preserve the actual destination."""
+    """Match web schemes and DNS hostnames case-insensitively for translations."""
     origin = re.match(r'(https?)://([^/?#]+)', url, re.ASCII | re.IGNORECASE)
     if not origin:
         return None
+    scheme, authority = origin.groups()
+    # Fold ASCII DNS names only; other authority forms can contain case-sensitive
+    # text (for example an IPv6 zone ID). Leave any explicit port unchanged.
+    if re.fullmatch(r'[A-Za-z0-9.-]+(?::[0-9]+)?', authority):
+        authority = authority.lower()
     suffix = url[origin.end():]
     # A bare origin has the same root path as '/', including before '?' or '#'.
     if not suffix.startswith('/'):
         suffix = '/' + suffix
-    return f'{origin[1].lower()}://{origin[2]}{suffix}'
+    return f'{scheme.lower()}://{authority}{suffix}'
 
 
 def chinese_descriptions(readme):
