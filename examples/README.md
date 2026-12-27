@@ -56,6 +56,7 @@ To use other **non-sensitive synthetic** text, add `--ticket "The integration re
 | Repeated key inside a JSON object / 同一 JSON 对象含重名字段 | Ambiguous response; no proposal, review fallback and exit code 2 / 响应含义不明确，不生成路由建议，转人工复核并以 2 退出 |
 | Bare `NaN`, `Infinity`, or `-Infinity` anywhere in a response / 响应含非 JSON 数值常量 | Invalid JSON; no proposal, review fallback and exit code 2 / 响应不是有效 JSON，不生成队列建议，转人工复核并以 2 退出 |
 | Malformed department response / 部门响应无效 | `human_review`; exit code 2; `answers` is `null` to avoid echoing rejected data / 转人工复核，以 2 退出，`answers` 为 `null`，不回显无效数据 |
+| Two or more options share the highest probability / 多个选项的最高概率相同 | `human_review` with reason `tied_top_probability`, even if confidence meets the threshold. The valid answers remain in the report; exit code 0. / 即使达到阈值也转人工复核；保留有效答案，退出码为 0 |
 | Low confidence or `other` / 低置信度或其他类别 | `human_review`; exit code 0 because abstention is expected / 合法回退，退出码 0 |
 | Valid department above threshold / 符合演示规则 | Print a proposed queue only / 只打印建议，不执行 |
 

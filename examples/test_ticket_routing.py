@@ -65,6 +65,34 @@ class RoutingTests(unittest.TestCase):
         self.answer.update(choice="other", probabilities={"billing": 0.05, "technical": 0.05, "other": 0.9})
         self.assertEqual(demo.propose_queue(self.response, 0.1)["reason"], "outside_supported_categories")
 
+    def test_routing_does_not_break_a_top_probability_tie(self):
+        for probs, confidence in (((0.5, 0.5, 0.0), 0.25),
+                                  ((0.5, 0.0, 0.5), 0.25),
+                                  ((1 / 3, 1 / 3, 1 / 3), 0.0)):
+            distribution = dict(zip(demo.OPTIONS, probs))
+            for choice, value in distribution.items():
+                if value != max(probs):
+                    continue
+                with self.subTest(distribution=distribution, choice=choice):
+                    self.answer.update(choice=choice, probabilities=distribution, confidence=confidence)
+                    with patch.object(demo, "call_api", return_value=self.response), \
+                            redirect_stdout(io.StringIO()) as output:
+                        self.assertEqual(demo.main(["--live", "--threshold", str(confidence)]), 0)
+                    report = json.loads(output.getvalue())
+                    self.assertEqual(report["proposal"], {"queue": "human_review",
+                                                         "reason": "tied_top_probability"})
+                    self.assertEqual(report["answers"], self.response["answers"])
+
+    def test_tie_policy_preserves_validation_and_close_unique_winners(self):
+        self.answer.update(probabilities={"billing": 0.5, "technical": 0.5, "other": 0.0},
+                           choice="other", confidence=0.25)
+        self.assertEqual(demo.propose_queue(self.response, 0)["reason"], "invalid_response")
+        self.answer.update(choice="billing", confidence=0.9)
+        self.assertEqual(demo.propose_queue(self.response, 0)["reason"], "invalid_response")
+        self.answer.update(probabilities={"billing": 0.50001, "technical": 0.49999, "other": 0.0},
+                           confidence=0.250015)
+        self.assertEqual(demo.propose_queue(self.response, 0.25)["queue"], "billing")
+
     def test_malformed_responses_abstain(self):
         for response in (None, [], {}, {"answers": []}, {"answers": {"department": "billing"}}):
             with self.subTest(response=response):
