@@ -168,9 +168,20 @@ def reject_non_json_number(token):
     raise ValueError(f"invalid JSON number: {token}")
 
 
+def unique_object(pairs):
+    """Reject ambiguous catalog objects before the decoder discards a value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON member: {key!r}")
+        result[key] = value
+    return result
+
+
 for path in (ROOT / "catalog/entries.json", ROOT / "docs/data/entries.json"):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_non_json_number)
+        data = json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_non_json_number,
+                          object_pairs_hook=unique_object)
         if not isinstance(data, list) or not data:
             errors.append(f"{path.relative_to(ROOT)}: expected a nonempty resource list")
             continue
