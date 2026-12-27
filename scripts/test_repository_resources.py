@@ -50,6 +50,27 @@ class RepositoryResourceTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
             path.write_text(json.dumps(self.valid), encoding='utf-8')
 
+    def test_duplicate_members_are_rejected_in_each_resource_list(self):
+        for path in self.files:
+            for members, duplicate in (
+                ('"name":"First","name":"Second","site_url":"https://example.org"', 'name'),
+                (r'"name":"Item","site_url":"https://example.org","site\u005furl":"https://example.net"',
+                 'site_url'),
+                ('"name":"Item","site_url":"https://example.org","meta":{"id":1,"id":2}', 'id'),
+            ):
+                with self.subTest(path=path, duplicate=duplicate):
+                    path.write_text('[{' + members + '}]', encoding='utf-8')
+                    result = self.check()
+                    self.assertNotEqual(result.returncode, 0)
+                    relative = path.relative_to(self.script.parent.parent)
+                    self.assertIn(f'{relative}: duplicate JSON member: {duplicate!r}', result.stderr)
+                    self.assertNotIn('Traceback', result.stderr)
+            # The same names in different objects are independent.
+            path.write_text('[{"name":"A","site_url":"https://example.org","meta":{"name":"B"}},'
+                            '{"name":"C","site_url":"https://example.net"}]', encoding='utf-8')
+            result = self.check()
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_invalid_resource_after_good_records_is_reported(self):
         for path in self.files:
             for record in (None, {'name': '   ', 'site_url': 'https://example.org'},
