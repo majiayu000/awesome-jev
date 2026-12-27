@@ -41,6 +41,26 @@ class CatalogURLTests(unittest.TestCase):
                 for name in ("index.html", "categories/official.html")
             }
 
+    def test_commented_links_do_not_become_catalog_destinations(self):
+        active = 'https://example.org/active'
+        skipped = 'https://example.org/retired'
+        hidden = f'<!-- previous [Guide]({skipped}) -->'
+        link = f'[Guide]({active})'
+        for links in (f'{hidden} {link}', f'{link} {hidden}'):
+            with self.subTest(links=links):
+                for name, page in self.build(links, '').items():
+                    self.assertIn(f'<h3><a href="{active}">Handbook</a>', page, name)
+                    self.assertNotIn(skipped, page, name)
+
+    def test_literal_comment_markers_do_not_hide_real_links(self):
+        active = 'https://example.org/active'
+        link = f'[Guide]({active})'
+        for links in (f'`<!--` {link} `-->`', rf'\<!-- {link} -->',
+                      f'<!-- unclosed {link}', f'{link} <!-- note -->'):
+            with self.subTest(links=links):
+                for page in self.build(links, '').values():
+                    self.assertIn(f'<h3><a href="{active}">Handbook</a>', page)
+
     def test_invalid_authority_is_not_published_in_either_link_position(self):
         for url in ("https://example.org:docs/guide", "https://example.org:65536/guide",
                     "https://:8443/guide"):
