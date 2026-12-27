@@ -1,6 +1,7 @@
 """Offline checks for the maintained Markdown list; run with Python 3."""
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -8,7 +9,23 @@ from markdown_destination import link_destination
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKTICKS_OR_EOL = re.compile(r"`+|\n")
+BACKTICKS_OR_BLANK = re.compile(r"`+|\n[ \t]*\n")
+# Match whole tags, including quoted attributes, rather than scanning their text.
+HTML_TOKEN = re.compile(
+    r"""\\[\\`<]|`+|<!--.*?(?:-->|\Z)|</?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>""",
+    re.DOTALL,
+)
 errors = []
+
+
+def after_backticks(text, opener, boundaries=BACKTICKS_OR_EOL):
+    """Skip a matching code span up to the caller's line or paragraph boundary."""
+    for token in boundaries.finditer(text, opener.end()):
+        if token[0].startswith('\n'):
+            break
+        if token[0] == opener[0]:
+            return token.end()
+    return opener.end()
 
 
 def inline_links(text):
@@ -25,14 +42,7 @@ def inline_links(text):
         elif char == '`':
             # Inline-code contents are literal. Only a run of the same length
             # closes a span; an unmatched opener is just ordinary punctuation.
-            opener = BACKTICKS_OR_EOL.match(text, i)
-            i = opener.end()
-            for token in BACKTICKS_OR_EOL.finditer(text, i):
-                if token[0] == '\n':
-                    break
-                if token[0] == opener[0]:
-                    i = token.end()
-                    break
+            i = after_backticks(text, BACKTICKS_OR_EOL.match(text, i))
             continue
         elif char == '[':
             depth += 1
@@ -72,9 +82,35 @@ def links(path):
     return [url for _, _, url in inline_links(markdown_prose(path))]
 
 
+class FragmentTargets(HTMLParser):
+    """An element id or an anchor's legacy name can be a fragment target."""
+
+    def __init__(self):
+        super().__init__()
+        self.targets = set()
+
+    def handle_starttag(self, tag, attrs):
+        for key, value in attrs:
+            if value and (key == "id" or (tag == "a" and key == "name")):
+                self.targets.add(value)
+
+
+def explicit_anchors(text):
+    parser = FragmentTargets()
+    pos = 0
+    while token := HTML_TOKEN.search(text, pos):
+        pos = token.end()
+        if token[0].startswith("`"):
+            pos = after_backticks(text, token, BACKTICKS_OR_BLANK)
+        elif token[0].startswith("<") and not token[0].startswith("<!--"):
+            parser.feed(token[0])
+    parser.close()
+    return parser.targets
+
+
 def anchors(path):
     text = markdown_prose(path)
-    explicit = set(re.findall(r'\bid=["\']([^"\']+)["\']', text))
+    explicit = explicit_anchors(text)
     # GitHub numbers duplicate headings independently of custom HTML anchors.
     headings = set()
     for heading in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.MULTILINE):
