@@ -265,6 +265,30 @@ class RoutingTests(unittest.TestCase):
                         "queue": "human_review", "reason": "configuration_or_response_error",
                     })
 
+    def test_wire_response_must_be_json_before_routing(self):
+        # Include an otherwise valid Choice; unused metadata is still part of the JSON document.
+        for token, valid in (("NaN", False), ("Infinity", False), ("-Infinity", False),
+                             ('"NaN"', True), ('"Infinity"', True), ("null", True), ("0.5", True)):
+            with self.subTest(token=token), \
+                    patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                    patch.object(demo.request, "build_opener") as transport, \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                body = '{"metadata":{"value":' + token + '},"answers":' + json.dumps(self.response["answers"]) + '}'
+                opener = transport.return_value
+                opener.open.return_value.__enter__.return_value.read.return_value = body.encode("utf-8")
+                code = demo.main(["--live"])
+                opener.open.assert_called_once()
+                if valid:
+                    self.assertEqual(code, 0)
+                    self.assertEqual(json.loads(output.getvalue())["proposal"]["queue"], "billing")
+                    self.assertEqual(errors.getvalue(), "")
+                else:
+                    self.assertEqual(code, 2)
+                    self.assertEqual(output.getvalue(), "")
+                    self.assertEqual(json.loads(errors.getvalue()), {
+                        "queue": "human_review", "reason": "configuration_or_response_error",
+                    })
+
     def test_redirects_are_refused(self):
         self.assertIsNone(demo.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.org"))
 
