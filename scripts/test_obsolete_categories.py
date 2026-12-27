@@ -1,4 +1,5 @@
 """A retired category must not silently survive a successful site build."""
+import re
 import shutil
 import subprocess
 import sys
@@ -50,6 +51,27 @@ class ObsoleteCategoryTests(unittest.TestCase):
             result = self.run_builder(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn('categories/agents.html', (self.docs / 'sitemap.xml').read_text(encoding='utf-8'))
+
+    def test_homepage_shortcuts_follow_published_categories(self):
+        # Official has no curated shortcut. Agents has both a topic tile and
+        # a next step; neither should outlive its generated page.
+        for catalog, agents_present in ((self.official + self.agents, True),
+                                        (self.official, False)):
+            with self.subTest(agents_present=agents_present):
+                self.catalog.write_text(catalog, encoding='utf-8')
+                if not agents_present:
+                    (self.docs / 'categories/agents.html').unlink()
+                for args in ((), ('--check',)):
+                    result = self.run_builder(*args)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                home = (self.docs / 'index.html').read_text(encoding='utf-8')
+                targets = re.findall(r'href="(categories/[^"]+\.html)"', home)
+                missing = sorted({target for target in targets if not (self.docs / target).is_file()})
+                self.assertEqual(missing, [])
+                self.assertEqual(home.count('href="categories/agents.html"'), 3 if agents_present else 0)
+                self.assertEqual('class="topic-strip shell"' in home, agents_present)
+                self.assertIn('设计回退与路由</a>。</p>', home)
+                self.assertNotIn(' · 。', home)
 
     def test_resources_require_an_anchored_category_heading(self):
         official_row = self.official.splitlines(keepends=True)[-1]

@@ -192,6 +192,37 @@ def unexpected_category_pages(paths, docs, outputs):
     return sorted(key for key in keys if key not in outputs)
 
 
+def homepage_template(categories):
+    """Offer curated entry points only when their category page will be published."""
+    topics = (
+        ('sdks', 'INTEGRATE', '接入 Jev', 'SDK、客户端与集成'),
+        ('agents', 'AUTOMATE', '构建智能体', '路由、代码审查与工具调用'),
+        ('browser', 'INTERACT', '操作浏览器', '浏览器与电脑操作项目'),
+        ('research', 'EVALUATE', '理解能力边界', '评测、对比与开源实现'),
+    )
+    tiles = ''.join(
+        f'<a href="categories/{key}.html"><span>{i:02} / {theme}</span>'
+        f'<strong>{label} <i>↗</i></strong><p>{description}</p></a>'
+        for i, (key, theme, label, description) in enumerate(
+            (topic for topic in topics if topic[0] in categories), start=1)
+    )
+    strip = f'<section class="topic-strip shell" aria-label="按用途探索">{tiles}</section>' if tiles else ''
+
+    next_steps = (
+        ('sdks', '选择 SDK'),
+        ('agents', '寻找路由工具'),
+        (None, '设计回退与路由'),
+        ('research', '阅读评测与局限'),
+    )
+    links = []
+    for key, label in next_steps:
+        if key is not None and key not in categories:
+            continue
+        target = f'categories/{key}.html' if key else REPO + 'patterns/routing.md'
+        links.append(f'<a href="{target}">{label}</a>')
+    return TEMPLATE.replace('__TOPIC_STRIP__', strip).replace('__NEXT_STEPS__', ' · '.join(links))
+
+
 def build():
     cards, categories = [], {}
     primary_sources = {}
@@ -257,7 +288,7 @@ def build():
         rendered = rendered.replace('__RESOURCE_CARDS__', ''.join(card for key, card in cards if not scope or key == scope))
         return rendered.replace('__CATEGORY_DIRECTORY__', directory)
 
-    outputs = {'index.html': render(TEMPLATE)}
+    outputs = {'index.html': render(homepage_template(categories))}
     # Reuse the site's head, navigation, catalog controls and footer on category pages.
     head = TEMPLATE.split('<main>')[0]
     catalog = '<section id="resources"' + TEMPLATE.split('<section id="resources"', 1)[1].split('<section id="learn"', 1)[0]
@@ -316,7 +347,7 @@ TEMPLATE = '''<!doctype html>
 <div class="hero-copy"><p class="eyebrow"><span class="live-dot"></span> THE JEV EXPLORER</p><h1 id="hero-title">从一次判断，<br>到一个<span>项目。</span></h1><p class="hero-description">Jev 的开源项目、SDK、教程与评测。<br>发现一个思路，找到工具，开始动手。</p><form id="hero-search" class="hero-search" role="search" hidden><label class="sr-only" for="hero-q">搜索 Jev 项目与资源</label><span aria-hidden="true">⌕</span><input id="hero-q" type="search" placeholder="搜索工具、SDK 或使用场景…" autocomplete="off"><button type="submit" aria-label="搜索资源">→</button></form><div class="hero-actions"><a class="button primary" href="#resources">探索资源目录 <span>↗</span></a><a class="text-link" href="#learn">第一次了解 Jev？ <span>→</span></a></div><div class="hero-footnote"><span class="asterisk" aria-hidden="true">✳</span><p>围绕 TypeSafe System One 整理<br><span>社区维护 · 中英文入门</span></p></div></div>
 <figure class="hero-art"><img src="assets/decision-paths.webp" alt="象牙色分岔轨道与橙色路径组成的决策装置概念插画" width="1672" height="941" fetchpriority="high"><figcaption><span>STUDY 01 / POSSIBLE PATHS</span><span>每一次选择，都通向新的可能 ↗</span></figcaption><div class="art-label" aria-hidden="true"><span>DECISION<br>IN MOTION</span><b>01—</b></div></figure>
 </section>
-<section class="topic-strip shell" aria-label="按用途探索"><a href="categories/sdks.html"><span>01 / INTEGRATE</span><strong>接入 Jev <i>↗</i></strong><p>SDK、客户端与集成</p></a><a href="categories/agents.html"><span>02 / AUTOMATE</span><strong>构建智能体 <i>↗</i></strong><p>路由、代码审查与工具调用</p></a><a href="categories/browser.html"><span>03 / INTERACT</span><strong>操作浏览器 <i>↗</i></strong><p>浏览器与电脑操作项目</p></a><a href="categories/research.html"><span>04 / EVALUATE</span><strong>理解能力边界 <i>↗</i></strong><p>评测、对比与开源实现</p></a></section>
+__TOPIC_STRIP__
 <section id="featured" class="featured shell" aria-labelledby="featured-title"><div class="section-heading"><div><p class="eyebrow">A FEW PLACES TO BEGIN</p><h2 id="featured-title">先看这几个。</h2><p class="featured-note">阅读入口，不是官方认证；链接指向原项目与 <a href="https://github.com/majiayu000/awesome-jev/blob/main/SOURCE.md">SOURCE.md</a>，本站未替你验证生产可用性。</p></div><a class="text-link" href="https://github.com/majiayu000/awesome-jev/blob/main/README_zh.md">查看全部入门精选 ↗</a></div>
 <div class="featured-grid">
 <article class="feature-card sdk-card"><div class="feature-visual" aria-hidden="true"><span class="code-tag">&lt;/&gt;</span><span class="visual-caption">THE BUILDING BLOCKS</span><span class="visual-index">01</span></div><div class="feature-body"><p class="eyebrow">OFFICIAL / SDK</p><h3>从官方客户端开始</h3><p>使用 JavaScript、TypeScript 或 Python，把 Jev 接入自己的程序。</p><div class="feature-links"><a href="https://github.com/typesafe-ai/typesafe-sdk-js">JavaScript ↗</a><a href="https://github.com/typesafe-ai/typesafe-sdk-python">Python ↗</a></div></div></article>
@@ -336,7 +367,7 @@ python3 examples/ticket_routing.py --threshold 0.99</code></pre>
 <p>语义分类可以用 Choice，按量表评价用 Score，判断陈述用 Noul。确定性的计算和权限检查留在代码中；需要长篇生成时使用相应的生成模型。参见 <a href="https://docs.typesafe.ai/introduction">官方原语说明</a>与<a href="https://github.com/majiayu000/awesome-jev/blob/main/guides/start.md">双语入门指南</a>。</p>
 <h3>能直接照抄置信度阈值吗？</h3>
 <p>示例阈值只用于演示。先用自己的标注数据衡量错误与转人工比例，再选择阈值；格式有效也不能保证语义正确。参见<a href="https://docs.typesafe.ai/confidence">官方置信度说明</a>。</p>
-<p>继续这个任务：<a href="categories/sdks.html">选择 SDK</a> · <a href="categories/agents.html">寻找路由工具</a> · <a href="https://github.com/majiayu000/awesome-jev/blob/main/patterns/routing.md">设计回退与路由</a> · <a href="categories/research.html">阅读评测与局限</a>。</p>
+<p>继续这个任务：__NEXT_STEPS__。</p>
 </div></section>
 <section class="contribute shell"><span class="contribute-symbol" aria-hidden="true">✳</span><div><p class="eyebrow">A COLLECTION GROWS BY SHARING</p><h2>发现了值得一试的项目？</h2><p>补充链接、修正描述，或分享一次有记录的使用经验。</p></div><a class="button primary" href="https://github.com/majiayu000/awesome-jev/blob/main/CONTRIBUTING.md">参与整理 <span>↗</span></a></section>
 </main>
