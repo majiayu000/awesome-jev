@@ -78,8 +78,8 @@
     来源：[Kiln-AI/jev_jsonschema README — What Isn't Supported](https://github.com/Kiln-AI/jev_jsonschema)。
 
 18. **OpenRouter 上的路径与模型名**
-    经 OpenRouter 调 Jev 时，使用 Decisions 端点（如 `/api/alpha/decisions`），不是普通 chat completions；模型 id 常需 `~typesafe/jev-latest` 这类波浪号前缀。写错路径会被当成聊天模型拒绝。
-    来源：[nexibeo/jev-cookbook](https://github.com/nexibeo/jev-cookbook) 快速入门说明（作者实测笔记，非官方文档）。
+    向 OpenRouter 发送判断请求时，用 `POST /api/v1/decisions`。从旧版 Decisions 接口迁移只需换 URL，保留原有 `questions` 请求体。要固定版本，使用模型页列出的 ID，例如 [`typesafe/jev-1.16`](https://openrouter.ai/typesafe/jev-1.16)；`~typesafe/jev-latest` 是跟随新版本的别名。
+    来源：[OpenRouter v1 迁移说明](https://openrouter.ai/blog/announcements/decisions-api-v1/) · [OpenRouter Jev 指南](https://openrouter.ai/docs/guides/community/jev)。
 
 
 19. **语义 SQL / 全表扫描会按行计费**
@@ -206,7 +206,7 @@
 
 17. **JSON Schema bridges are lossy** — [`jev_jsonschema`](https://github.com/Kiln-AI/jev_jsonschema) maps only a subset of JSON Schema (booleans, enums, narrow integer ranges). Free-form strings, arrays/objects, `anyOf`/`$ref`, and wide integer ranges are rejected before any API call. Source: project README.
 
-18. **OpenRouter Decisions path and model id** — Jev on OpenRouter uses the Decisions endpoint (e.g. `/api/alpha/decisions`), not chat completions; model ids may need a `~` prefix (`~typesafe/jev-latest`). Source: [nexibeo/jev-cookbook](https://github.com/nexibeo/jev-cookbook) notes (third-party).
+18. **OpenRouter Decisions path and model ID** — Send judgments to `POST /api/v1/decisions`. When migrating from alpha Decisions, change the URL and keep the existing `questions` body. To pin a version, use its listed ID, e.g. [`typesafe/jev-1.16`](https://openrouter.ai/typesafe/jev-1.16). The alias `~typesafe/jev-latest` follows new releases. Sources: [OpenRouter v1 migration](https://openrouter.ai/blog/announcements/decisions-api-v1/) · [OpenRouter Jev guide](https://openrouter.ai/docs/guides/community/jev).
 
 
 19. **Semantic SQL still bills per surviving row** — [`jevql`](https://github.com/kylemclaren/jevql) judges every row that passes ordinary SQL filters and sends those column values to TypeSafe. Put cheap predicates in SQL first; use `--explain` and column lists. Source: project README (Security and honesty).
