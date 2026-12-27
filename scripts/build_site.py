@@ -34,14 +34,35 @@ LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\(
 ANGLE_DESTINATION = re.compile(r"<((?:\\[^\r\n]|[^<>\\\r\n])*)>")
 
 
+# Decode after locating the destination boundaries so that entity punctuation
+# cannot close a link. Consume backslash escapes and entities in a single pass.
+DESTINATION_ESCAPE = re.compile(
+    r'\\(.)|&(?:([A-Za-z][A-Za-z0-9]*)|#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6}));'
+)
+
+
+def decode_destination(raw):
+    def replace(match):
+        escaped, name, decimal, hexadecimal = match.groups()
+        if escaped is not None:
+            return escaped if escaped in punctuation else match[0]
+        if name is not None:
+            return html.entities.html5.get(name + ';', match[0])
+        point = int(decimal) if decimal is not None else int(hexadecimal, 16)
+        if point == 0 or point > 0x10FFFF or 0xD800 <= point <= 0xDFFF:
+            return '\uFFFD'
+        return chr(point)
+
+    return DESTINATION_ESCAPE.sub(replace, raw)
+
+
 def link_destination(text, start):
     """Read an angle-delimited or balanced bare URL, then skip an optional title."""
     if text.startswith('<', start):
         target = ANGLE_DESTINATION.match(text, start)
         if not target or not (end := LINK_END.match(text, target.end())):
             return None
-        url = re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], target[1])
-        return url, end.end()
+        return decode_destination(target[1]), end.end()
 
     depth = 0
     escaped = False
@@ -64,7 +85,7 @@ def link_destination(text, start):
     end = LINK_END.match(text, i)
     if depth or i == start or end is None:
         return None
-    return re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], text[start:i]), end.end()
+    return decode_destination(text[start:i]), end.end()
 
 
 LINK_CELL_TOKEN = re.compile(r"\\[\\`!\[\]]|`+|!?\[|\]")
