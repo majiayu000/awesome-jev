@@ -1,6 +1,7 @@
 """Render the complete Markdown catalog as a searchable, crawlable static page."""
 import argparse
 import html
+import json
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -264,6 +265,7 @@ def homepage_template(categories):
 
 def build():
     cards, categories = [], {}
+    resources = []
     primary_sources = {}
     # Reuse maintained Chinese descriptions instead of a second translation database.
     chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text(encoding='utf-8'))
@@ -309,6 +311,12 @@ def build():
                 resource_host(url)
             # Secondary links can be shared documentation or an upstream project.
             translated = chinese.get(translation_key(primary), '')
+            # Export the same validated row as the card; the old JSON files are snapshots.
+            resources.append({
+                'category_id': category_id, 'category': category, 'name': name,
+                'description': description, 'description_zh': translated or None,
+                'links': [{'label': label, 'url': url} for label, url in links],
+            })
             translation_html = f'<p class="resource-zh" lang="zh-CN">{description_html(translated)}</p>' if translated and translated != description else ''
             # Keep each footer link meaningful outside the card's reading order.
             link_html = ' · '.join(
@@ -366,6 +374,8 @@ def build():
     )
     # Short machine-readable map for LLM crawlers (mirrors repo-root llms.txt).
     outputs['llms.txt'] = (ROOT / 'llms.txt').read_text(encoding='utf-8')
+    outputs['data/catalog.json'] = json.dumps(
+        {'schema_version': 1, 'resources': resources}, ensure_ascii=False, indent=2) + '\n'
     return outputs
 
 TEMPLATE = '''<!doctype html>
@@ -435,10 +445,10 @@ if __name__ == '__main__':
         stale = [name for name, content in outputs.items() if not (docs / name).exists() or (docs / name).read_text(encoding='utf-8') != content]
         if stale:
             raise SystemExit('Website is stale: ' + ', '.join(stale) + '. Run python3 scripts/build_site.py.')
-        print('Website pages and sitemap match the catalog and Chinese README.')
+        print('Generated website and current catalog JSON are up to date.')
     else:
         for name, content in outputs.items():
             output = ROOT / 'docs' / name
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(content, encoding='utf-8')
-        print(f'Generated {len(outputs) - 1} pages and sitemap from catalog/FULL.md and README_zh.md.')
+        print(f'Generated {len(outputs)} site files, including the current catalog JSON.')

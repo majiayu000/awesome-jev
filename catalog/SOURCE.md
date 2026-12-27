@@ -15,6 +15,6 @@
 
 新增或更新资源时，修改 `FULL.md` 中相应条目，保留名称、用途和原始链接。无需与外部目录保持相同内容或更新节奏。原始采集文件记录历史状态，不要求与编辑后的目录完全一致。
 
-修改 `FULL.md` 或 `README_zh.md` 后，在仓库根目录运行 `python3 scripts/build_site.py`，同时提交生成的首页、`docs/categories/` 分类页与 `docs/sitemap.xml`；用 `python3 scripts/build_site.py --check` 检查是否同步。完整流程见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
+修改 `FULL.md` 或 `README_zh.md` 后，在仓库根目录运行 `python3 scripts/build_site.py`，同时提交生成的首页、`docs/categories/` 分类页、`docs/sitemap.xml` 与当前目录 `docs/data/catalog.json`；用 `python3 scripts/build_site.py --check` 检查是否同步。完整流程见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
 
 链接失效时标注状态或更新地址。精简首页时仍保留完整目录中的收集记录。
