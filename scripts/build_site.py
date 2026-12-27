@@ -260,12 +260,18 @@ if __name__ == '__main__':
     parser.add_argument('--check', action='store_true', help='Fail if the published HTML is stale')
     args = parser.parse_args()
     outputs = build()
+    docs = ROOT / 'docs'
+    extra = unexpected_category_pages((docs / 'categories').glob('*.html'), docs, outputs)
+    if extra:
+        # A category may have been retired, or this may be a hand-written page.
+        # Never delete it automatically or claim that rebuilding removed it.
+        paths = ', '.join('docs/' + name for name in extra)
+        raise SystemExit('Unexpected category pages: ' + paths
+                         + '. Review and remove or relocate these files before rebuilding.')
     if args.check:
-        stale = [name for name, content in outputs.items() if not (ROOT / 'docs' / name).exists() or (ROOT / 'docs' / name).read_text(encoding='utf-8') != content]
-        docs = ROOT / 'docs'
-        extra = unexpected_category_pages((docs / 'categories').glob('*.html'), docs, outputs)
-        if stale or extra:
-            raise SystemExit('Website is stale: ' + ', '.join(stale + extra) + '. Run python3 scripts/build_site.py.')
+        stale = [name for name, content in outputs.items() if not (docs / name).exists() or (docs / name).read_text(encoding='utf-8') != content]
+        if stale:
+            raise SystemExit('Website is stale: ' + ', '.join(stale) + '. Run python3 scripts/build_site.py.')
         print('Website pages and sitemap match the catalog and Chinese README.')
     else:
         for name, content in outputs.items():
