@@ -5,7 +5,10 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { runInNewContext } = require("node:vm");
 
-function loadCatalog(clipboard) {
+function loadCatalog(clipboard, {
+  address = "https://example.test/catalog",
+  writeAddress = (location, url) => { location.href = url; },
+} = {}) {
   let active;
   const element = () => Object.assign(new EventTarget(), {
     dataset: {}, value: "", options: [], hidden: false,
@@ -29,9 +32,9 @@ function loadCatalog(clipboard) {
   const document = Object.assign(new EventTarget(), {
     getElementById, querySelectorAll: () => [], querySelector: () => getElementById("filters"),
   });
-  const location = new URL("https://example.test/catalog");
-  const history = { pushState: (_, __, url) => { location.href = url; },
-                    replaceState: (_, __, url) => { location.href = url; } };
+  const location = new URL(address);
+  const write = (_, __, url) => writeAddress(location, url);
+  const history = { pushState: write, replaceState: write };
   runInNewContext(readFileSync(join(__dirname, "../docs/js/app.js"), "utf8"),
     { document, window: new EventTarget(), location, history, URL, URLSearchParams, navigator: { clipboard } });
 
@@ -101,4 +104,55 @@ test("only the latest share attempt can display its fallback", async () => {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(input.hidden, true, "a successful retry dismisses the manual-copy input");
   assert.match(status.textContent, /已复制/);
+});
+
+test("when history is throttled, paging works and Share copies the visible filters", async () => {
+  let blocked = true;
+  const clipboard = deferredClipboard();
+  const address = "https://example.test/catalog?ref=guide&view=list#top";
+  const { getElementById, click, cards, active, location } = loadCatalog(clipboard, {
+    address,
+    writeAddress(location, url) {
+      if (blocked) throw new DOMException("History write rate limited", "SecurityError");
+      location.href = url;
+    },
+  });
+  const query = getElementById("q");
+  query.value = "needle";
+  query.dispatchEvent(new Event("input"));
+  click("page-next");
+  assert.equal(location.href, address, "the browser declined the address change");
+  assert.equal(getElementById("page-status").textContent, "2 / 2");
+  assert.equal(cards[25].hidden, false);
+  assert.equal(active(), cards[25].link, "a rejected push must not interrupt paging");
+  click("share");
+  const shared = new URL(clipboard.calls[0].url);
+  assert.deepEqual(Object.fromEntries(shared.searchParams),
+    { ref: "guide", view: "list", q: "needle", page: "2" });
+  assert.equal(shared.hash, "#resources");
+  const restored = loadCatalog(undefined, { address: shared.href });
+  assert.equal(restored.getElementById("q").value, "needle");
+  assert.equal(restored.getElementById("grid").dataset.view, "list");
+  assert.deepEqual(restored.cards.map(c => c.hidden), cards.map(c => c.hidden));
+  clipboard.calls[0].resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  blocked = false;
+  click("page-prev");
+  assert.equal(location.searchParams.get("q"), "needle", "resume syncing when writes succeed");
+  assert.equal(location.searchParams.has("page"), false);
+});
+
+test("manual sharing uses the clamped page even when the address silently stays stale", async () => {
+  const clipboard = deferredClipboard();
+  const { getElementById, click } = loadCatalog(clipboard, {
+    address: "https://example.test/catalog?category=retired&page=99#top",
+    writeAddress() {},
+  });
+  assert.equal(getElementById("page-status").textContent, "3 / 3");
+  click("share");
+  clipboard.calls[0].reject();
+  await new Promise(resolve => setImmediate(resolve));
+  const field = getElementById("share-url");
+  assert.equal(field.hidden, false);
+  assert.equal(field.value, "https://example.test/catalog?page=3#resources");
 });
