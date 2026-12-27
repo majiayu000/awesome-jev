@@ -67,17 +67,20 @@ def link_destination(text, start):
     return re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], text[start:i]), end.end()
 
 
-LINK_CELL_TOKEN = re.compile(r"\\[\\`\[]|`+|\[")
+LINK_CELL_TOKEN = re.compile(r"\\[\\`!\[\]]|`+|!?\[|\]")
 BACKTICKS = re.compile(r"`+")
 
 
 def catalog_links(text):
     """Yield actual inline links in a single Markdown table cell."""
+    # Track nested labels so an image contributes alt text to a containing
+    # hyperlink, but its image source never becomes a navigation target.
+    labels = []
     pos = 0
     while token := LINK_CELL_TOKEN.search(text, pos):
         pos = token.end()
         if token[0].startswith('\\'):
-            continue  # Escaped backticks and brackets are literal punctuation.
+            continue  # Escaped punctuation is literal.
         if token[0].startswith('`'):
             # Only a run of exactly the opener's length closes a code span.
             # An unmatched opener is literal and does not hide later links.
@@ -86,10 +89,30 @@ def catalog_links(text):
                     pos = closer.end()
                     break
             continue
-        match = INLINE_LINK_START.match(text, token.start())
-        if match and (parsed := link_destination(text, match.end())):
-            url, pos = parsed  # A title can itself contain link-looking text.
-            yield match[1], url
+        if token[0] in ('[', '!['):
+            labels.append((token.start(), pos, []))
+            continue
+        if not labels:
+            continue
+        opening, label_start, images = labels.pop()
+        if not text.startswith('(', pos) or not (parsed := link_destination(text, pos + 1)):
+            if labels:
+                labels[-1][2].extend(images)  # Plain brackets inside another label.
+            continue
+        url, pos = parsed
+        parts = []
+        for start, end, alt in images:
+            parts.extend((text[label_start:start], alt))
+            label_start = end
+        parts.append(text[label_start:token.start()])
+        label = ''.join(parts)
+        if text[opening] == '!':
+            if labels:
+                labels[-1][2].append((opening, pos, label))
+        elif not any(text[parent] == '!' for parent, _, _ in labels):
+            # Links cannot contain another link. Images, however, can be linked.
+            labels.clear()
+            yield label or url, url
 
 
 def prose_lines(markdown):

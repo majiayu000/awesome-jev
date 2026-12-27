@@ -35,6 +35,40 @@ class CatalogURLTests(unittest.TestCase):
                 for name in ("index.html", "categories/official.html")
             }
 
+    def test_linked_badge_uses_project_target_and_badge_alt_text(self):
+        project = "https://example.org/project"
+        badge = "https://example.org/status.svg"
+        manual = "https://example.org/manual"
+        for alt, expected in (("Build status", "Build status"), ("", project)):
+            with self.subTest(alt=alt):
+                pages = self.build(
+                    f'[![{alt}](<{badge}> "Build image")]({project} "Visit project") · [Manual]({manual})',
+                    f"- [Project]({project}) - 项目说明\n",
+                )
+                for page, content in pages.items():
+                    self.assertIn(f'<h3><a href="{project}">Handbook</a>', content, page)
+                    self.assertIn(f'<a href="{project}">{expected}</a>', content, page)
+                    self.assertIn(f'<a href="{manual}">Manual</a>', content, page)
+                    self.assertIn('<p class="resource-zh" lang="zh-CN">项目说明</p>', content, page)
+                    self.assertNotIn(badge, content, page)
+
+    def test_standalone_images_do_not_replace_or_add_navigation_links(self):
+        project = "https://example.org/project"
+        logo = "https://example.org/logo.png"
+        pages = self.build(
+            f'![Logo]({logo}) · [Guide ![icon]({logo})]({project}) · ![Logo]({logo})', "",
+        )
+        for page, content in pages.items():
+            self.assertIn(f'<h3><a href="{project}">Handbook</a>', content, page)
+            self.assertIn(f'<a href="{project}">Guide icon</a>', content, page)
+            self.assertNotIn(logo, content, page)
+
+    def test_escaped_image_marker_leaves_an_ordinary_link(self):
+        project = "https://example.org/project"
+        pages = self.build(rf"\![Guide]({project})", "")
+        for page, content in pages.items():
+            self.assertIn(f'<a href="{project}">Guide</a>', content, page)
+
     def test_link_examples_in_code_spans_never_supply_card_targets(self):
         primary = "https://example.org/real-project"
         manual = "https://example.org/manual"
