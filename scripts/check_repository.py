@@ -138,6 +138,19 @@ def has_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def has_web_url(value):
+    """Check URL structure offline; this does not establish reachability."""
+    if not has_text(value) or any(char.isspace() for char in value):
+        return False
+    try:
+        parsed = urlsplit(value)
+        # Accessing .port validates an explicit port's syntax and range.
+        _ = parsed.port
+        return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+    except ValueError:
+        return False
+
+
 def reject_non_json_number(token):
     # Python's decoder otherwise accepts constants that strict JSON readers reject.
     raise ValueError(f"invalid JSON number: {token}")
@@ -163,8 +176,8 @@ for path in (ROOT / "catalog/entries.json", ROOT / "docs/data/entries.json"):
         for index, entry in enumerate(data, start=1):
             if not isinstance(entry, dict) or not has_text(entry.get("name")):
                 errors.append(f"{path.relative_to(ROOT)}: entry {index} needs a resource name")
-            elif not any(has_text(entry.get(key)) for key in ("repo_url", "site_url", "post_url")):
-                errors.append(f"{path.relative_to(ROOT)}: entry {index} needs a resource link")
+            elif not any(has_web_url(entry.get(key)) for key in ("repo_url", "site_url", "post_url")):
+                errors.append(f"{path.relative_to(ROOT)}: entry {index} needs an absolute HTTP(S) resource link")
     except (ValueError, OSError) as error:
         errors.append(f"{path.relative_to(ROOT)}: {error}")
 
