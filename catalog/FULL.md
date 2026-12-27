@@ -95,7 +95,6 @@
 | Olti1947/jev-java | Idiomatic Java SDK for TypeSafe AI Jev System One decision engine | [仓库](https://github.com/Olti1947/jev-java) |
 | 2389-research/typesafe-go | A Go client for the TypeSafe System One API — typed judgments and probabilities, zero dependencies outside the standard library. | [仓库](https://github.com/2389-research/typesafe-go) |
 | Premo-Cloud/typesafe-sdk-java | Community Java client for the TypeSafe System One API (unofficial) | [仓库](https://github.com/Premo-Cloud/typesafe-sdk-java) · [网站](https://docs.typesafe.ai) |
-| yzfly/awesome-jev-zh | Jev / TypeSafe System One 中文精选列表：官方资料、SDK、爆款应用、Agent 工具、开源复现与独立评测，附中文上手指南，每日自动收录 GitHub 热门项目。 | [仓库](https://github.com/yzfly/awesome-jev-zh) · [网站](https://code.jiangshu.ai/awesome-jev-zh/) |
 | latere-ai/typesafe-ai-go-sdk | Go client for the TypeSafe API | [仓库](https://github.com/latere-ai/typesafe-ai-go-sdk) |
 | Stumble/jev-go | Community Go SDK for TypeSafe AI Jev / System One | [仓库](https://github.com/Stumble/jev-go) |
 | abeldzan/jev-rs | Async-first Rust SDK for the TypeSafe AI API | [仓库](https://github.com/abeldzan/jev-rs) |
@@ -106,7 +105,6 @@
 | ehmpathy/rhachet-brains-typesafeai | rhachet brain.atom adapter for typesafe.ai classifier models | [仓库](https://github.com/ehmpathy/rhachet-brains-typesafeai) |
 | jonesmelton/verdict | ocaml sdk for typesafe.ai's jev model | [仓库](https://github.com/jonesmelton/verdict) |
 | kazz187/jev-sdk-go | Go 1.27 client for TypeSafe AI's Jev (System One) API: typed questions, typed answers | [仓库](https://github.com/kazz187/jev-sdk-go) |
-| kraayenjon/awesome-jev | A curated list of Jev use cases, projects, SDKs, and resources. Jev is TypeSafe AI's System One model for fast, typed decisions in software — Choice, Score, and Noul with calibrated probabilities. | [仓库](https://github.com/kraayenjon/awesome-jev) · [网站](https://madewithjev.com) |
 | lu-zero/systemone | Rust client for the TypeSafe AI systemone API | [仓库](https://github.com/lu-zero/systemone) |
 | maddygoround/typesafeai-cli | Give your AI agent a CLI companion who has access to TypeSafe AI's Jev. | [仓库](https://github.com/maddygoround/typesafeai-cli) |
 | mhmdkzr/jev | An unofficial Go client for TypeSafe's System One Jev model | [仓库](https://github.com/mhmdkzr/jev) |
@@ -161,14 +159,12 @@
 | keltokhy/jgrep | grep, but the pattern is a description. Filters lines by meaning with TypeSafe's Jev decision model: ~200 ms and a thousandth of a cent per line. | [仓库](https://github.com/keltokhy/jgrep) |
 | lomeshdutta/skill-router | Tell Claude Code which installed skill a session needs, using Jev (TypeSafe AI) for the decision and skills.sh for discovery. | [仓库](https://github.com/lomeshdutta/skill-router) |
 | molis-ai/jev-workbench | Build versioned judgment functions on TypeSafe's Jev once, then call the same published version from your backend over HTTP and from coding agents over MCP. The vendor key stays on your machine. | [仓库](https://github.com/molis-ai/jev-workbench) |
-| MrJev/awesome-jev | A curated list of projects, integrations, and resources for Jev, TypeSafe AI's System One model.  | [仓库](https://github.com/MrJev/awesome-jev) · [网站](https://mrjev.com) |
 | qiz029/dscode | A DeepSeek coding agent harness: persistent shell, Ultra subagents, auto approval, Chrome MCP and session telemetry | [仓库](https://github.com/qiz029/dscode) · [网站](https://www.npmjs.com/package/@toddzheng024/dscode) |
 | rajdhakad9826/routeKit | Agent-native LLM model router built with JEV by TypeSafe.ai. Dynamically selects the most suitable model based on task complexity, reasoning requirements, and tool usage. | [仓库](https://github.com/rajdhakad9826/routeKit) |
 | WiktorB2004/llama-index-jev | LlamaIndex reranker + router powered by TypeSafe Jev — typed scores/choices, cheaper than LLM-as-judge. | [仓库](https://github.com/WiktorB2004/llama-index-jev) |
 | abhishekashokvkumar/jev-mcp-dispatcher | Natural-language MCP tool dispatcher powered entirely by TypeSafe's Jev — no general-purpose LLM. Discovers a simple MCP server's tool signatures at runtime and uses Jev's typed primitives (Choice/Noul) to pick the right tool and extract its arguments straight out of the sentence. | [仓库](https://github.com/abhishekashokvkumar/jev-mcp-dispatcher) |
 | AkashPriyadarshii/jev-scout | Zero-hallucination open-source repo and crate scout powered by TypeSafe AI Jev System One scoring | [仓库](https://github.com/AkashPriyadarshii/jev-scout) |
 | BYK/jev-mcp | An eval-first MCP server for TypeSafe's Jev, a System One model that returns typed judgments (noul, choice, score) with probabilities instead of generated text. | [仓库](https://github.com/BYK/jev-mcp) |
-| daftAI2026/awesome-jev | TypeSafe System One / Jev community directory — GitHub projects & posts around typed decisions (typesafe.ai) | [仓库](https://github.com/daftAI2026/awesome-jev) · [网站](https://awesomejev.cc) |
 | himomohi/aside-jev | Aside agents decide with TypeSafe Jev (System One: Choice/Score/Noul). Not a Cua binding — Jev is the model, Aside is the browser runtime. | [仓库](https://github.com/himomohi/aside-jev) |
 | Obrais-cloud/typesafe-mcp | MCP server exposing TypeSafe (Jev/System One) to the fleet: judge, rerank, systemone | [仓库](https://github.com/Obrais-cloud/typesafe-mcp) |
 | Ravinder82/jev-flash-router | open-sourced jev-flash-router: an MCP server for TypeSafe's new Jev model.  AI coding agents waste hundreds of reasoning tokens just deciding which file to edit, which route to pick, or whether a diff breaks tests.  Jev evaluates state and outputs calibrated probabilities.  Works with Cursor, Windsurf, & Claude Code | [仓库](https://github.com/Ravinder82/jev-flash-router) |
@@ -343,6 +339,8 @@
 | suraj-phanindra/wellposed | Lint your jev requests before they come back confidently wrong. | [仓库](https://github.com/suraj-phanindra/wellposed) |
 | Thestral12/pr-sieve | Semantic PR gate: .jev.yml rules as TypeSafe Jev questions. Not a review bot. | [仓库](https://github.com/Thestral12/pr-sieve) |
 | wotai-dev/typesafe-jev-tools | A Claude Code hook that asks whether the decision you are writing needs a model at all. Includes a measured 149-row comparison of TypeSafe Jev against Claude Haiku 4.5. | [仓库](https://github.com/wotai-dev/typesafe-jev-tools) |
+| fatwang2/jev-review-action | Configurable GitHub submission review and PR classification with TypeSafe Jev. No text-generation model. | [仓库](https://github.com/fatwang2/jev-review-action) |
+| thevibeworks/jevgate | Which shell commands may your coding agent run without asking? An allowlist proves what it can; Jev, a no-text model, judges only the rest. Claude Code hook + CLI, measured. | [仓库](https://github.com/thevibeworks/jevgate) |
 
 <a id="browser"></a>
 
@@ -378,7 +376,6 @@
 | socai-io/socai | Browser & Computer-Use Agent Optimized for Social Media: Research, Content Extraction, and Agentic Analysis | [仓库](https://github.com/socai-io/socai) · [网站](https://socai.io/) |
 | jkudish/jev-browser | Browser use using Typesafe's Jev model | [仓库](https://github.com/jkudish/jev-browser) |
 | moritzkremb/jev-voice-browser | Control a real browser by voice. Jev (TypeSafe System One) decides intent + target in ~300 ms per spoken word; Playwright acts — often before you finish the sentence. | [仓库](https://github.com/moritzkremb/jev-voice-browser) |
-| anandi1989/awesome-jev-usecases | Evidence-backed index of real-world Jev (TypeSafe AI System One) use cases, cookbook, how-to, repos, patterns, and measured results | [仓库](https://github.com/anandi1989/awesome-jev-usecases) · [网站](https://anandi1989.github.io/awesome-jev-usecases/) |
 | Heman10x-NGU/Verdict-open-jev | Non-autoregressive decision engine on ModernBERT (151M) with calibrated uncertainty (RLCD), TypeSafe AI Jev benchmark audit, and in-browser WebGPU playground | [仓库](https://github.com/Heman10x-NGU/Verdict-open-jev) |
 | vinilana/live-jev | 2D autonomous car simulation in the browser, driven by TypeSafe's Jev decision model | [仓库](https://github.com/vinilana/live-jev) |
 | mikesmullin/openjev | Local reproduction of AlexWortega/openjev (Qwen3.5-4B NLI cross-encoder playing Doom), plus real-time headed play and a browser front-end | [仓库](https://github.com/mikesmullin/openjev) |
@@ -394,7 +391,6 @@
 | max1874/jev-computer-use | A macOS computer-use agent with a dynamic, indexed action space. No screenshots, no coordinates. A macOS port of browser-use/jev-ultrafast. | [仓库](https://github.com/max1874/jev-computer-use) |
 | sandra-arato/icon-matcher-ui | Browser-only UI for icon-matcher — paste a TypeSafe.ai key, match a UI title to an icon live, no backend. | [仓库](https://github.com/sandra-arato/icon-matcher-ui) · [网站](https://icon-matcher-ui.vercel.app) |
 | shantanugoel/tetris-ai | Browser Tetris with a first-class AI API: play it with a built-in planning agent, TypeSafe's Jev decision model, or any OpenAI-compatible chat model | [仓库](https://github.com/shantanugoel/tetris-ai) |
-| thevibeworks/awesome-typesafe-jev | Curated list of projects built on TypeSafe's Jev model, read before listed. With media and our own measurements. Not affiliated with TypeSafe AI. | [仓库](https://github.com/thevibeworks/awesome-typesafe-jev) · [网站](https://thevibeworks.github.io/awesome-typesafe-jev/) |
 | thevibeworks/pagepilot | An agent in the browser that pays for thinking once: author a deterministic spec (Jev first, LLM on escalation), replay it for 0 tokens. | [仓库](https://github.com/thevibeworks/pagepilot) |
 | usingcolor/jev-browser-plugin | Agent plugin: TypeSafe Jev browser automation skills for Grok Bot / Cursor | [仓库](https://github.com/usingcolor/jev-browser-plugin) |
 | yatharth1706/jev-automation | Trying automation on web browser via jev from typesafe | [仓库](https://github.com/yatharth1706/jev-automation) |
@@ -833,15 +829,19 @@
 | logicrw/awesome-jev-projects | Awesome Jev: source-backed open-source ecosystem radar, plain-language project discovery, and automatic GitHub sync | [仓库](https://github.com/logicrw/awesome-jev-projects) · [网站](https://logicrw.github.io/awesome-jev-projects/) |
 | SeeAPI/awesome-jev-use-cases | Explore real-world use cases and projects built with TypeSafe AI's Jev: content moderation, AI agents, model routing, and semantic search. Curated by SeeAPI. | [仓库](https://github.com/SeeAPI/awesome-jev-use-cases) · [网站](https://www.seeapi.com/) |
 | aliaihub/awesome-jev-usecases | Evidence-backed use cases, patterns, and guidance for building with Jev, TypeSafe AI's System One model. Every claim is labeled and sourced. | [仓库](https://github.com/aliaihub/awesome-jev-usecases) |
-| fatwang2/jev-review-action | Configurable GitHub submission review and PR classification with TypeSafe Jev. No text-generation model. | [仓库](https://github.com/fatwang2/jev-review-action) |
 | ozers/jevsome-projects | Open-source projects that provably call Jev, TypeSafe AI's System One model. Every entry links to the line of code that proves it. Refreshed daily. | [仓库](https://github.com/ozers/jevsome-projects) · [网站](https://jevsome.ozersubasi.com) |
 | rhc98/awesome-jev | Projects built on Jev (TypeSafe AI's System One model), curated by Jev itself. | [仓库](https://github.com/rhc98/awesome-jev) · [网站](https://awesome-jev.xyz) |
 | sontakey/awesome-jev | Unofficial list of insanely useful TypeSafe AI Jev / System One projects | [仓库](https://github.com/sontakey/awesome-jev) |
 | JohnDotOwl/awesome-jev | A curated list of projects built on Jev, TypeSafe AI's System One model. | [仓库](https://github.com/JohnDotOwl/awesome-jev) |
 | Awesome Jev | Community-maintained bilingual directory of Jev / TypeSafe System One projects, SDKs, tutorials, and evaluations. | [仓库](https://github.com/majiayu000/awesome-jev) |
-| thevibeworks/jevgate | Which shell commands may your coding agent run without asking? An allowlist proves what it can; Jev, a no-text model, judges only the rest. Claude Code hook + CLI, measured. | [仓库](https://github.com/thevibeworks/jevgate) |
 | wh000wh000/awesome-jev-live | Evidence-graded index of the Jev / TypeSafe System One ecosystem. Rebuilt every 2 hours in 20 languages. | [仓库](https://github.com/wh000wh000/awesome-jev-live) |
 | yangzhou-chaofan/awesome-jev-prompt | latest top 100 showcases for jev (keep updating) from x / github / latest sources | [仓库](https://github.com/yangzhou-chaofan/awesome-jev-prompt) |
+| anandi1989/awesome-jev-usecases | Evidence-backed index of real-world Jev (TypeSafe AI System One) use cases, cookbook, how-to, repos, patterns, and measured results | [仓库](https://github.com/anandi1989/awesome-jev-usecases) · [网站](https://anandi1989.github.io/awesome-jev-usecases/) |
+| daftAI2026/awesome-jev | TypeSafe System One / Jev community directory — GitHub projects & posts around typed decisions (typesafe.ai) | [仓库](https://github.com/daftAI2026/awesome-jev) · [网站](https://awesomejev.cc) |
+| kraayenjon/awesome-jev | A curated list of Jev use cases, projects, SDKs, and resources. Jev is TypeSafe AI's System One model for fast, typed decisions in software — Choice, Score, and Noul with calibrated probabilities. | [仓库](https://github.com/kraayenjon/awesome-jev) · [网站](https://madewithjev.com) |
+| MrJev/awesome-jev | A curated list of projects, integrations, and resources for Jev, TypeSafe AI's System One model.  | [仓库](https://github.com/MrJev/awesome-jev) · [网站](https://mrjev.com) |
+| thevibeworks/awesome-typesafe-jev | Curated list of projects built on TypeSafe's Jev model, read before listed. With media and our own measurements. Not affiliated with TypeSafe AI. | [仓库](https://github.com/thevibeworks/awesome-typesafe-jev) · [网站](https://thevibeworks.github.io/awesome-typesafe-jev/) |
+| yzfly/awesome-jev-zh | Jev / TypeSafe System One 中文精选列表：官方资料、SDK、爆款应用、Agent 工具、开源复现与独立评测，附中文上手指南，每日自动收录 GitHub 热门项目。 | [仓库](https://github.com/yzfly/awesome-jev-zh) · [网站](https://code.jiangshu.ai/awesome-jev-zh/) |
 
 <a id="articles"></a>
 
