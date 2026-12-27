@@ -15,6 +15,9 @@ class Page(HTMLParser):
         super().__init__()
         self.links, self.assets, self.ids, self.categories = [], [], set(), []
         self.category_labels = []
+        self.directory_links = []
+        self.cards_before_directory = []
+        self.in_directory = False
         self.card_links = set()
         self.card_anchors = []
         self.anchor_text = None
@@ -28,7 +31,12 @@ class Page(HTMLParser):
             self.ids.add(attrs['id'])
         if tag == 'label' and attrs.get('for') == 'category':
             self.category_labels.append(attrs)
+        if tag == 'nav' and 'category-directory' in attrs.get('class', '').split():
+            self.in_directory = True
+            self.cards_before_directory.append(len(self.categories))
         if tag == 'a':
+            if self.in_directory:
+                self.directory_links.append(attrs['href'])
             self.links.append(attrs.get('href', ''))
             if self.in_card:
                 self.card_links.add(build_site.translation_key(attrs['href']))
@@ -52,6 +60,8 @@ class Page(HTMLParser):
             self.anchor_text.append(text)
 
     def handle_endtag(self, tag):
+        if tag == 'nav':
+            self.in_directory = False
         if tag == 'a':
             self.anchor_text = None
         if tag == 'article':
@@ -110,6 +120,20 @@ class SiteTests(unittest.TestCase):
                     target = build_site.translation_key(attrs['href'])
                     self.assertEqual(targets.setdefault(name, target), target,
                                      (page_name, name, 'ambiguous link destination'))
+
+    def test_static_category_directory_precedes_results_on_every_page(self):
+        # With scripting disabled the filter buttons stay hidden and every card
+        # is visible. A keyboard reader should get to all categories before
+        # entering that long sequence of resource links.
+        root = build_site.ROOT / 'docs'
+        expected = {(root / name).resolve() for name in self.pages if name.startswith('categories/')}
+        for name, page in self.pages.items():
+            with self.subTest(name=name):
+                self.assertEqual(page.cards_before_directory, [0],
+                                 'expected one category directory before the first resource')
+                parent = (root / name).parent
+                self.assertCountEqual(((parent / link).resolve() for link in page.directory_links),
+                                      expected)
 
     def test_category_picker_is_hidden_only_on_scoped_pages(self):
         for name, page in self.pages.items():
