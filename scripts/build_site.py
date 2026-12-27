@@ -219,14 +219,27 @@ def build():
     cards, categories = [], {}
     # Reuse maintained Chinese descriptions instead of a second translation database.
     chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text(encoding='utf-8'))
-    category_id = category = ''
+    pending_id = category_id = category = ''
     for line, fields in catalog_records((ROOT / 'catalog/FULL.md').read_text(encoding='utf-8')):
         if match := re.fullmatch(r'<a id="([^"]+)"></a>', line):
-            category_id = match[1]
-        elif line.startswith('## ') and category_id:
-            category = line[3:]
-            categories[category_id] = category
-        elif fields is not None and category_id:
+            pending_id, category_id = match[1], ''
+        elif match := re.fullmatch(r' {0,3}##(?:[ \t]+(.*))?', line):
+            # Each level-two heading starts a fresh section. An ordinary prose
+            # section is fine, but its rows must not inherit the previous page.
+            category_id, pending_id = pending_id, ''
+            if category_id:
+                if category_id in categories:
+                    raise ValueError(f'Duplicate category id: {category_id}')
+                category = (match[1] or '').strip()
+                if not category:
+                    raise ValueError(f'Missing category title: {category_id}')
+                categories[category_id] = category
+        elif fields is not None:
+            if not category_id:
+                # A prose introduction can include unrelated tables.
+                if len(fields) == 3 and next(catalog_links(fields[2]), None) is not None:
+                    raise ValueError(f'Resource row needs a category anchor and heading: {line}')
+                continue
             if len(fields) != 3:
                 raise ValueError(f'Unexpected catalog row: {line}')
             name, description, raw_links = fields

@@ -50,6 +50,42 @@ class ObsoleteCategoryTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn('categories/agents.html', (self.docs / 'sitemap.xml').read_text(encoding='utf-8'))
 
+    def test_resources_require_an_anchored_category_heading(self):
+        official_row = self.official.splitlines(keepends=True)[-1]
+        agents_row = self.agents.splitlines(keepends=True)[-1]
+        for broken in (
+            '## Official\n' + official_row + self.agents,  # used to drop the first row
+            self.official + '## Agents\n' + agents_row,  # used to reclassify it as official
+            self.official + '<a id="agents"></a>\n' + agents_row,  # anchor but no title
+        ):
+            with self.subTest(catalog=broken):
+                self.catalog.write_text(broken, encoding='utf-8')
+                for args in ((), ('--check',)):
+                    result = self.run_builder(*args)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('Resource row needs a category anchor and heading', result.stderr)
+                    self.assertFalse(self.docs.exists())
+
+    def test_duplicate_category_id_cannot_merge_two_sections(self):
+        self.catalog.write_text(self.official + self.agents.replace('id="agents"', 'id="official"'),
+                                encoding='utf-8')
+        result = self.run_builder()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Duplicate category id: official', result.stderr)
+        self.assertFalse(self.docs.exists())
+
+    def test_unanchored_intro_and_subheading_preserve_category_pages(self):
+        source = ('## Directory\n| Term | Meaning |\n| --- | --- |\n| API | Interface |\n' +
+                  self.official.replace('| Guide', '### Getting started\n| Guide') +
+                  '## More about the catalog\nIntroductory prose.\n' + self.agents)
+        self.catalog.write_text(source, encoding='utf-8')
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        official = (self.docs / 'categories/official.html').read_text(encoding='utf-8')
+        self.assertIn('<h1>Official</h1>', official)
+        self.assertIn('https://example.org/guide', official)
+        self.assertNotIn('https://example.org/tool', official)
+
     def test_normal_rebuild_still_repairs_a_stale_expected_page(self):
         result = self.run_builder()
         self.assertEqual(result.returncode, 0, result.stderr)
