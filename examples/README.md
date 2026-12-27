@@ -18,7 +18,7 @@ The first command prints `mode: demo_fixture_not_a_model_result` and proposes `b
 
 In the fixture, billing has probability 0.90 across three options, which gives Choice confidence 0.85. The [Score](https://docs.typesafe.ai/primitives/score) for frustration is 0.4 on a 0–2 scale: its probabilities are 0.6 for level 0 and 0.4 for level 1. The legend in the output names the levels. Neither number comes from a model run.
 
-The request contains three independent questions about the same ticket: department (Choice), frustration (Score), and urgency (Noul). Only department controls the proposed queue. The code validates the Choice type, recognized options, finite confidence, probability keys, normalization, and selected maximum. These checks do not establish semantic correctness. The other answers are printed for inspection, not treated as validated action permissions. If your output encoding cannot represent the original text, the report uses JSON Unicode escapes. Parsing the JSON recovers the same text.
+The request contains three independent questions about the same ticket: department (Choice), frustration (Score), and urgency (Noul). Only department controls the proposed queue. The code validates the Choice type, recognized options, finite confidence, probability keys, normalization, and selected maximum. It also compares the selected probability to the one implied by the [Choice confidence formula](https://docs.typesafe.ai/confidence#how-confidence-is-calculated), allowing one percentage point for rounding. A contradictory confidence is a malformed response, even when it clears the threshold. These checks do not establish semantic correctness. The other answers are printed for inspection, not treated as validated action permissions. If your output encoding cannot represent the original text, the report uses JSON Unicode escapes. Parsing the JSON recovers the same text.
 
 ## 中文
 
@@ -28,7 +28,7 @@ The request contains three independent questions about the same ticket: departme
 
 演示数据给 billing 的概率是 0.90，三个选项对应的 Choice 置信度是 0.85。情绪 Score 是 0–2 量表上的 0.4，不是「有 40% 的概率烦躁」：0 级和 1 级的概率分别为 0.6 和 0.4，输出里的 legend 说明每一级的含义。
 
-两个演示命令使用同一份人工编写的数据，不调用模型。离线模式不接受 `--ticket` 或 `--model`：固定样例不能分类新工单，也不能用于比较模型。真实调用一次询问部门、情绪和紧急性；只有部门 Choice 用于建议队列。代码校验 Choice 类型、选项、有限置信度、概率键、归一化与最大值，不能因此保证语义判断正确。其余输出只展示，不用于动作授权。若终端或管道的输出编码无法表示原文，报告会改用 JSON 的 Unicode 转义，解析后仍可得到原文。
+两个演示命令使用同一份人工编写的数据，不调用模型。离线模式不接受 `--ticket` 或 `--model`：固定样例不能分类新工单，也不能用于比较模型。真实调用一次询问部门、情绪和紧急性；只有部门 Choice 用于建议队列。代码校验 Choice 类型、选项、有限置信度、概率键、归一化与最大值。报告的置信度按公式换算出的最高概率，与所选项概率的差距若超过一个百分点，示例会将响应判为无效。这个容差用于处理舍入；这些检查不能保证语义判断正确。其余输出只展示，不用于动作授权。若终端或管道的输出编码无法表示原文，报告会改用 JSON 的 Unicode 转义，解析后仍可得到原文。
 
 ## Live mode
 
