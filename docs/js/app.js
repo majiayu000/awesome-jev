@@ -7,6 +7,9 @@
   const status = document.getElementById("status");
   const grid = document.getElementById("grid");
   const pagination = document.getElementById("pagination");
+  const shareStatus = document.getElementById("share-status");
+  const shareInput = document.getElementById("share-url");
+  let shareVersion = 0;
   const pageSize = 12;
   let page = 1;
   const normalize = text => text.normalize("NFKC").toLowerCase();
@@ -24,6 +27,13 @@
       else url.searchParams.delete(key);
     }
     if (url.href !== location.href) history[mode === "push" ? "pushState" : "replaceState"](null, "", url);
+  }
+
+  // A view change or another click supersedes feedback from a pending clipboard write.
+  function resetShare() {
+    shareStatus.textContent = "";
+    shareInput.hidden = true;
+    return ++shareVersion;
   }
 
   function render(mode = "replace") {
@@ -44,8 +54,7 @@
     document.getElementById("page-status").textContent = `${page} / ${pages}`;
     document.getElementById("page-prev").disabled = page === 1;
     document.getElementById("page-next").disabled = page === pages;
-    document.getElementById("share-status").textContent = "";
-    document.getElementById("share-url").hidden = true;
+    resetShare();
     saveURL(mode);
     return matches[(page - 1) * pageSize]?.card;
   }
@@ -85,14 +94,14 @@
   }
   document.getElementById("share").addEventListener("click", async () => {
     const url = new URL(location.href); url.hash = "resources";
-    const message = document.getElementById("share-status");
+    const version = resetShare();
     try {
       await navigator.clipboard.writeText(url.href);
-      message.textContent = "已复制当前筛选链接。";
+      if (version === shareVersion) shareStatus.textContent = "已复制当前筛选链接。";
     } catch {
-      const input = document.getElementById("share-url");
-      input.value = url.href; input.hidden = false; input.focus(); input.select();
-      message.textContent = "自动复制失败，请手动复制下方链接。";
+      if (version !== shareVersion) return;
+      shareInput.value = url.href; shareInput.hidden = false; shareInput.focus(); shareInput.select();
+      shareStatus.textContent = "自动复制失败，请手动复制下方链接。";
     }
   });
   window.addEventListener("popstate", restoreURL);
