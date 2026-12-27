@@ -8,7 +8,7 @@ from shutil import copyfile
 
 
 class CatalogPipesTests(unittest.TestCase):
-    def build(self, row, separator="| --- | --- | --- |", header="| 项目或资源 | 说明 | 链接 |"):
+    def build(self, row, separator="| --- | --- | --- |", header="| 项目或资源 | 说明 | 链接 |", *, check=False):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             (root / "scripts").mkdir()
@@ -27,7 +27,7 @@ class CatalogPipesTests(unittest.TestCase):
                 encoding="utf-8",
             )
             result = subprocess.run(
-                [sys.executable, "-X", "utf8", str(script)],
+                [sys.executable, "-X", "utf8", str(script)] + (["--check"] if check else []),
                 cwd=root, capture_output=True, text=True, encoding="utf-8", check=False,
             )
             pages = {
@@ -87,6 +87,19 @@ class CatalogPipesTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for content in pages.values():
                     self.assertNotIn("https://example.org/note", content)
+
+    def test_resource_requires_both_a_name_and_description(self):
+        for field, row in (
+            ("name", "|   | Synthetic guide. | [Docs](https://example.org/guide) |"),
+            ("description", "| Guide |  | [Docs](https://example.org/guide) |"),
+        ):
+            for check in (False, True):
+                with self.subTest(field=field, check=check):
+                    result, pages = self.build(row, check=check)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"Missing resource {field}:", result.stderr)
+                    self.assertIn(row, result.stderr)
+                    self.assertFalse(pages)
 
     def test_unescaped_extra_column_is_still_rejected(self):
         result, pages = self.build(r"| Jev | Glossary | A fourth field | [Guide](https://example.org/jev) |")
