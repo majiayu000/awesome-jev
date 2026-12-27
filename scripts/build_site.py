@@ -136,8 +136,15 @@ def prose_lines(markdown):
 
 
 def translation_key(url):
-    """Treat a bare HTTP origin as '/', but preserve paths, queries and fragments."""
-    return re.sub(r'^(https?://[^/?#]+)(?=[?#]|$)', r'\1/', url, count=1)
+    """Match web schemes case-insensitively; preserve the actual destination."""
+    origin = re.match(r'(https?)://([^/?#]+)', url, re.ASCII | re.IGNORECASE)
+    if not origin:
+        return None
+    suffix = url[origin.end():]
+    # A bare origin has the same root path as '/', including before '?' or '#'.
+    if not suffix.startswith('/'):
+        suffix = '/' + suffix
+    return f'{origin[1].lower()}://{origin[2]}{suffix}'
 
 
 def chinese_descriptions(readme):
@@ -148,8 +155,8 @@ def chinese_descriptions(readme):
         match = INLINE_LINK_START.match(line, 2)
         if match and (parsed := link_destination(line, match.end())):
             url, end = parsed
-            if url.startswith('https://') and line.startswith(' - ', end):
-                descriptions[translation_key(url)] = line[end + 3:]
+            if line.startswith(' - ', end) and (key := translation_key(url)):
+                descriptions[key] = line[end + 3:]
     return descriptions
 
 
