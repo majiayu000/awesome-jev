@@ -82,9 +82,9 @@
     来源：[OpenRouter v1 迁移说明](https://openrouter.ai/blog/announcements/decisions-api-v1/) · [OpenRouter Jev 指南](https://openrouter.ai/docs/guides/community/jev)。
 
 
-19. **语义 SQL / 全表扫描会按行计费**
-    [`jevql`](https://github.com/kylemclaren/jevql) 对 SQL 过滤后的**每一行**（或你列出的列）向 TypeSafe 发内容；服务端看不到 `jev()`。务必先写便宜、可索引的谓词，并用 `--explain` 看行数与费用；敏感列用列清单/`--columns` 收窄。
-    来源：[kylemclaren/jevql README — Security and honesty](https://github.com/kylemclaren/jevql)。
+19. **语义 SQL：扫描行数不能直接换算成 API 请求数或账单**
+    `jevql` 先按普通 SQL 条件筛行，再按「问题 + 实际送去判断的列值」去重。同一模型的有效缓存命中可直接复用，只有未命中的判断才分批发送给 TypeSafe。[上游测试](https://github.com/kylemclaren/jevql/blob/274532af852e8edfb7715ec6dca1113e589cb191/internal/exec/exec_test.go#L230-L259)用模拟服务跑同一条查询两次：第二次命中 12 条缓存，新增请求为 0。
+    先用可索引的条件减少扫描行数，用列清单或 `--columns` 限制可能外发的数据。`--explain` 不调用 TypeSafe；它列出的判断数上限和费用估算不扣缓存命中，不能当作实际账单。见[执行逻辑](https://github.com/kylemclaren/jevql/blob/274532af852e8edfb7715ec6dca1113e589cb191/internal/exec/exec.go#L214-L280)和[估算逻辑](https://github.com/kylemclaren/jevql/blob/274532af852e8edfb7715ec6dca1113e589cb191/internal/exec/exec.go#L660-L742)。
 
 
 20. **LiteLLM / 代理不是 chat completions**
@@ -210,7 +210,7 @@
 18. **OpenRouter Decisions path and model ID** — Send judgments to `POST /api/v1/decisions`. When migrating from alpha Decisions, change the URL and keep the existing `questions` body. To pin a version, use its listed ID, e.g. [`typesafe/jev-1.16`](https://openrouter.ai/typesafe/jev-1.16). The alias `~typesafe/jev-latest` follows new releases. Sources: [OpenRouter v1 migration](https://openrouter.ai/blog/announcements/decisions-api-v1/) · [OpenRouter Jev guide](https://openrouter.ai/docs/guides/community/jev).
 
 
-19. **Semantic SQL still bills per surviving row** — [`jevql`](https://github.com/kylemclaren/jevql) judges every row that passes ordinary SQL filters and sends those column values to TypeSafe. Put cheap predicates in SQL first; use `--explain` and column lists. Source: project README (Security and honesty).
+19. **Semantic SQL: rows scanned, API requests and cost are different measures.** After SQL filtering, `jevql` deduplicates each question and the column values it judges, reuses valid cached answers for the same model, and batches only the misses for TypeSafe. In the [upstream mock-service test](https://github.com/kylemclaren/jevql/blob/274532af852e8edfb7715ec6dca1113e589cb191/internal/exec/exec_test.go#L230-L259), repeating the same query produced 12 cache hits and 0 additional requests. Filter early and use a column list or `--columns` to limit what can leave the database. `--explain` makes no TypeSafe calls; its judgment upper bound and estimated cost ignore cache hits and are not a bill. See the [execution path](https://github.com/kylemclaren/jevql/blob/274532af852e8edfb7715ec6dca1113e589cb191/internal/exec/exec.go#L214-L280) and [estimate](https://github.com/kylemclaren/jevql/blob/274532af852e8edfb7715ec6dca1113e589cb191/internal/exec/exec.go#L660-L742).
 
 20. **LiteLLM / proxies are not chat completions** — TypeSafe on LiteLLM is a pass-through to `POST …/typesafe/v1/systemone` (and other `/typesafe/` paths), not `/chat/completions`. Spend is logged under the versioned model TypeSafe reports (e.g. `typesafe/jev-1.13.0`) even when you request `jev-latest`. Sources: [LiteLLM pass-through](https://docs.litellm.ai/docs/pass_through/typesafe); [blog 2026-09-20](https://docs.litellm.ai/blog/typesafe_jev).
 
