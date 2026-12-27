@@ -215,6 +215,33 @@ class CatalogURLTests(unittest.TestCase):
                 self.assertIn(f'<h3><a href="{guide}">Handbook</a>', content)
                 self.assertIn(f'<a href="{manual}">Manual</a>', content)
 
+    def test_entity_spelling_does_not_change_navigation_or_translation(self):
+        raw = 'https://example.org/résumé?q=Jev&lang=zh'
+        bare = 'https://example.org/r&eacute;sum&#233;?q=Jev&amp;lang=zh'
+        angle = '<https://example.org/r&#xE9;sumé?q=Jev&#x26;lang=zh>'
+        for primary, translated in ((bare, raw), (angle, raw), (raw, bare)):
+            with self.subTest(primary=primary):
+                pages = self.build(f'[Project]({primary}) · [Other]({angle})',
+                                   f'- [Project]({translated}) - 项目说明\n')
+                for page, content in pages.items():
+                    href = raw.replace('&', '&amp;')
+                    for label in ('Handbook', 'Project', 'Other'):
+                        self.assertTrue(f'<a href="{href}">{label}</a>' in content, page)
+                    self.assertTrue('<p class="resource-zh" lang="zh-CN">项目说明</p>' in content, page)
+
+    def test_literal_ampersands_and_entity_like_text_are_preserved(self):
+        # Markdown requires a semicolon and a known name; escaped ampersands
+        # and newly decoded characters must not be expanded a second time.
+        for suffix, literal in ((r'\&amp;', '&amp;'), ('&amp;amp;', '&amp;'),
+                                ('&copy', '&copy'), ('&notARealName;', '&notARealName;'),
+                                ('&#12345678;', '&#12345678;'), ('%26amp%3B', '%26amp%3B')):
+            with self.subTest(suffix=suffix):
+                base = 'https://example.org/?q='
+                pages = self.build(f'[Project]({base}{suffix})', '')
+                href = (base + literal).replace('&', '&amp;')
+                for page, content in pages.items():
+                    self.assertTrue(f'<h3><a href="{href}">Handbook</a>' in content, page)
+
     def test_plain_and_percent_encoded_urls_are_not_rewritten(self):
         guide = "https://example.org/notes"
         manual = "https://example.org/topic_%28research%29#intro"
