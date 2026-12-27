@@ -60,8 +60,8 @@
     官方称大而无关的 state 会引入 distractor / context rot；先在代码里过滤，只送问题需要的字段。
     来源：[同上 — Large state](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md)。
 
-14. **Noul 与 Choice 没有你以为的恒等式**
-    同一判断用 Noul 与 yes/no Choice 问，数值不必一致；`P` 与 `1-P(¬)` 也不保证相加为 1。不要把在一种题型上调好的阈值直接搬到另一种。
+14. **检查同一判断的肯定与否定是否互补**
+    对同一份输入分别问「是 A 吗？」和「不是 A 吗？」，记两个 Noul 输出为 `p` 和 `q`。若两者互补，`p + q = 1`；互补偏差是 `abs(p + q - 1)`。人工示例：`(0.75, 0.25)` 的偏差为 0；`(0.75, 0.75)` 的偏差为 0.5。偏差为零只说明两个回答互补，不能证明它们正确。Noul 与 yes/no Choice 对同一判断的数值也可能不同，阈值要按题型分别校准。
     来源：[同上 — Common-sense structural invariants](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md)。
 
 15. **Jev 不做文本生成**
@@ -198,7 +198,7 @@
 
 13. **Irrelevant state hurts accuracy** — Large unrelated state acts as distractor / context rot; filter in code first. Source: [Large state](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md).
 
-14. **Noul and Choice are not interchangeable identities** — Same judgment as Noul vs yes/no Choice need not match; do not reuse thresholds across question types. Source: [Structural invariants](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md).
+14. **Check a statement and its negation for consistency** — Ask “Is it A?” and “Is it not A?” separately about the same input. Let `p` and `q` be the two Noul outputs. Complementary answers satisfy `p + q = 1`; their discrepancy is `abs(p + q - 1)`. In a synthetic example, `(0.75, 0.25)` gives zero discrepancy, while `(0.75, 0.75)` gives 0.5. Zero discrepancy does not establish correctness. A Noul and a yes/no Choice can also disagree on the same judgment; calibrate their thresholds separately. Sources: [Structural invariants](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md) · [coherence study metric](https://github.com/bro789/typed-decision-coherence/blob/8898ef7bc3c151c7b4827a6afbc294907a1c7a64/02_probability_axioms/analyze.py#L245-L248).
 
 15. **Jev is not for text generation** — Chaining choices to “spell” is slow and weak; extract candidates elsewhere, let Jev choose. Source: [Generation](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md).
 
