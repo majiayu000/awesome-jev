@@ -29,7 +29,7 @@ CATEGORY_INTROS = {
 INLINE_LINK_START = re.compile(r'\[([^\]\n]+)\]\(')
 
 
-LINK_CELL_TOKEN = re.compile(r"\\[\\`!\[\]]|`+|!?\[|\]")
+LINK_CELL_TOKEN = re.compile(r"\\[\\`!<\[\]]|`+|<!--|!?\[|\]")
 BACKTICKS = re.compile(r"`+")
 
 
@@ -50,6 +50,13 @@ def catalog_links(text):
                 if closer[0] == token[0]:
                     pos = closer.end()
                     break
+            continue
+        if token[0] == '<!--':
+            # Ignore link-shaped text inside a complete inline HTML comment.
+            # An unmatched opener in a table cell is ordinary text.
+            end = text.find('-->', pos)
+            if end != -1:
+                pos = end + 3
             continue
         if token[0] in ('[', '!['):
             labels.append((token.start(), pos, []))
