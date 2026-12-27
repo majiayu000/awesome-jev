@@ -20,13 +20,24 @@
   const buttons = Array.from(document.querySelectorAll("#category-buttons button"));
   const views = Array.from(document.querySelectorAll("button[data-view]"));
 
-  function saveURL(mode = "replace") {
+  function catalogURL() {
     const url = new URL(location.href);
     for (const [key, value] of Object.entries({q: query.value.trim(), category: category.value, page: page > 1 ? String(page) : "", view: grid.dataset.view === "list" ? "list" : ""})) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
-    if (url.href !== location.href) history[mode === "push" ? "pushState" : "replaceState"](null, "", url);
+    return url;
+  }
+
+  function saveURL(mode = "replace") {
+    const url = catalogURL();
+    if (url.href === location.href) return;
+    try {
+      history[mode === "push" ? "pushState" : "replaceState"](null, "", url);
+    } catch (error) {
+      // Browsers can rate-limit history writes. The catalog must still be usable.
+      if (error.name !== "SecurityError") throw error;
+    }
   }
 
   // A view change or another click supersedes feedback from a pending clipboard write.
@@ -93,7 +104,7 @@
     });
   }
   document.getElementById("share").addEventListener("click", async () => {
-    const url = new URL(location.href); url.hash = "resources";
+    const url = catalogURL(); url.hash = "resources";
     const version = resetShare();
     try {
       await navigator.clipboard.writeText(url.href);
