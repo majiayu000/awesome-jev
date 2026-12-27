@@ -34,6 +34,9 @@ def decode_destination(raw):
 
 def link_destination(text, start):
     """Read an angle-delimited or balanced bare URL, then skip an optional title."""
+    # Horizontal padding after the opening '(' is not part of the destination.
+    while start < len(text) and text[start] in ' \t':
+        start += 1
     if text.startswith('<', start):
         target = ANGLE_DESTINATION.match(text, start)
         if not target or not (end := LINK_END.match(text, target.end())):

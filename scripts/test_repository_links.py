@@ -153,6 +153,17 @@ class RepositoryLinkTests(unittest.TestCase):
         })
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_checks_local_and_external_destinations_after_horizontal_padding(self):
+        result = self.check('[broken]( missing.md ) [guide](\t<guide notes.md#absent> "Guide") '
+                            '[web](  https://example.org/docs ) [not a link](two words.md)',
+                            {'guide notes.md': '# Start'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing target missing.md',
+            'README.md: missing anchor guide notes.md#absent',
+            'README language mismatch: https://example.org/docs',
+        })
+
     def test_angle_destinations_check_paths_with_spaces_and_literal_parentheses(self):
         path = 'guides/setup guide (v2.md'
         existing = {path: '# Install'}

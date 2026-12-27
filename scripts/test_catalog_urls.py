@@ -152,6 +152,20 @@ class CatalogURLTests(unittest.TestCase):
                 for name, content in pages.items():
                     self.assertIn('<p class="resource-zh" lang="zh-CN">根目录说明</p>', content, name)
 
+    def test_padded_primary_link_keeps_its_target_and_translation(self):
+        primary = "https://example.org/project_(v2)"
+        manual = "https://example.org/manual"
+        for destination in (primary, f"<{primary}>"):
+            with self.subTest(destination=destination):
+                pages = self.build(
+                    f'[Project](  {destination} "Project" ) · [Manual]({manual})',
+                    f"- [说明](\t<{primary}> ) - 项目说明\n",
+                )
+                for name, content in pages.items():
+                    self.assertTrue(f'<h3><a href="{primary}">Handbook</a>' in content, name)
+                    self.assertTrue(f'<a href="{manual}">Manual</a>' in content, name)
+                    self.assertTrue('<p class="resource-zh" lang="zh-CN">项目说明</p>' in content, name)
+
     def test_balanced_parentheses_and_url_suffix_survive(self):
         guide = "https://example.org/Topic_(ML_(research))?mode=notes&view=code#results"
         manual = "https://example.org/manual_(cli)#usage"
