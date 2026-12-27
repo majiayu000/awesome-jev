@@ -125,6 +125,19 @@ def catalog_records(markdown):
         yield line, fields if bordered or in_table else None
 
 
+def resource_host(url):
+    """Return the display host only for a usable HTTP(S) authority."""
+    try:
+        parsed = urlsplit(url)
+        # urlsplit delays validation of an explicit port until it is accessed.
+        _ = parsed.port
+        if parsed.scheme in ('https', 'http') and parsed.hostname and not (parsed.username or parsed.password):
+            return parsed.hostname
+    except ValueError:
+        pass
+    raise ValueError(f'Invalid resource URL: {url}')
+
+
 def translation_key(url):
     """Match web schemes case-insensitively; preserve the actual destination."""
     origin = re.match(r'(https?)://([^/?#]+)', url, re.ASCII | re.IGNORECASE)
@@ -187,15 +200,13 @@ def build():
             links = list(catalog_links(raw_links))
             if not links:
                 raise ValueError(f'Missing resource link: {name}')
-            for _, url in links:
-                parsed = urlsplit(url)
-                if parsed.scheme not in ('https', 'http') or not parsed.netloc or parsed.username or parsed.password:
-                    raise ValueError(f'Invalid resource URL: {url}')
+            domain = resource_host(links[0][1])
+            for _, url in links[1:]:
+                resource_host(url)
             # Secondary links can be shared documentation or an upstream project.
             translated = chinese.get(translation_key(links[0][1]), '')
             translation_html = f'<p class="resource-zh" lang="zh-CN">{html.escape(translated)}</p>' if translated and translated != description else ''
             link_html = ' · '.join(f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>' for label, url in links)
-            domain = urlsplit(links[0][1]).hostname
             card = f'<article class="card" data-category="{html.escape(category_id, quote=True)}"><div class="resource-body"><div class="resource-heading"><span class="resource-initial" aria-hidden="true">{html.escape(name[:1].upper())}</span><span class="category">{html.escape(category)}</span></div><h3><a href="{html.escape(links[0][1], quote=True)}">{html.escape(name)}</a></h3>{translation_html}<p>{html.escape(description)}</p></div><div class="resource-footer"><span class="resource-domain">{html.escape(domain)}</span><div class="resource-links">{link_html}</div></div></article>'
             cards.append((category_id, card))
     if not cards:
