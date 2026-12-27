@@ -224,6 +224,41 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(stdout.getvalue(), "")
                 self.assertEqual(json.loads(stderr.getvalue()), {"queue": "human_review", "reason": "network_or_timeout"})
 
+    def test_only_complete_http_bodies_reach_routing(self):
+        body = json.dumps(self.response).encode("utf-8")
+        # The JSON is already complete even in the truncated fixture: only
+        # the advertised byte count distinguishes it from a full response.
+        length = str(len(body)).encode("ascii")
+        chunk = b"%x\r\n" % len(body) + body + b"\r\n0\r\n\r\n"
+        cases = (
+            ("truncated", b"Content-Length: %d\r\n" % (len(body) + 17), body, "network_or_timeout"),
+            ("fixed", b"Content-Length: " + length + b"\r\n", body, None),
+            ("equal_lengths", b"Content-Length: " + length + b", " + length + b"\r\n", body, None),
+            ("eof", b"", body, None),
+            ("chunked", b"Transfer-Encoding: chunked\r\n", chunk, None),
+            ("at_limit", b"Content-Length: 1000000\r\n", body.ljust(1_000_000), None),
+            ("over_limit", b"", body.ljust(1_000_001), "configuration_or_response_error"),
+        )
+        for name, headers, data, reason in cases:
+            with self.subTest(name=name):
+                sock = MagicMock()
+                sock.makefile.return_value = io.BytesIO(b"HTTP/1.1 200 OK\r\n" + headers + b"\r\n" + data)
+                response = HTTPResponse(sock)
+                response.begin()
+                with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                        patch.object(demo.request.OpenerDirector, "open", return_value=response) as transport, \
+                        redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                    code = demo.main(["--live"])
+                transport.assert_called_once()
+                if reason:
+                    self.assertEqual(code, 2)
+                    self.assertEqual(output.getvalue(), "")
+                    self.assertEqual(json.loads(errors.getvalue()), {"queue": "human_review", "reason": reason})
+                else:
+                    self.assertEqual(code, 0, errors.getvalue())
+                    self.assertEqual(json.loads(output.getvalue())["proposal"]["queue"], "billing")
+                    self.assertEqual(errors.getvalue(), "")
+
     def test_transport_uses_fixed_endpoint_and_bounded_timeout(self):
         opener = MagicMock()
         opener.open.return_value.__enter__.return_value.read.return_value = b'{"answers":{}}'
