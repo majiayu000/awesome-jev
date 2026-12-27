@@ -127,8 +127,14 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
     # One bounded call, no hidden retries or automatic additional spend.
     with request.build_opener(NoRedirect()).open(req, timeout=timeout) as res:
         raw = res.read(1_000_001)
-    if len(raw) > 1_000_000:
-        raise ValueError("Response exceeds the tutorial's size limit.")
+        if len(raw) > 1_000_000:
+            raise ValueError("Response exceeds the tutorial's size limit.")
+        # HTTPResponse.read(n) can return a short, syntactically valid JSON body
+        # without raising IncompleteRead. Only compare lengths for fixed framing.
+        declared = res.getheader("Content-Length")
+        if declared is not None and res.getheader("Transfer-Encoding") is None:
+            if any(int(size) != len(raw) for size in declared.split(",")):
+                raise HTTPException("Incomplete fixed-length response.")
     result = json.loads(raw, object_pairs_hook=unique_members, parse_constant=reject_non_json_number)
     if not isinstance(result, dict):
         raise ValueError("Expected a JSON object from the API.")
