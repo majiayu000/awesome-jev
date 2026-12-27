@@ -68,7 +68,9 @@ Jev returns choices, scores, and condition judgments for software to act on. A v
 
 ## Browser automation
 
-- [jev-ultrafast](https://github.com/browser-use/jev-ultrafast) - Select browser actions and DOM elements with Jev; use a language model for text entry.
+To use the integrated ultrafast mode, start with [Browser Use](https://github.com/browser-use/browser-use). The Jev repository below documents the original experiment.
+
+- [jev-ultrafast](https://github.com/browser-use/jev-ultrafast) - Original Browser Use × TypeSafe experiment: Jev selects an operation and element; a small language model supplies text.
 - [typesafe-computer-use](https://github.com/awlevin/typesafe-computer-use) - Use OCR text to help Jev select computer actions.
 
 ## Applications and games
