@@ -303,7 +303,11 @@ def build():
             # Secondary links can be shared documentation or an upstream project.
             translated = chinese.get(translation_key(primary), '')
             translation_html = f'<p class="resource-zh" lang="zh-CN">{description_html(translated)}</p>' if translated and translated != description else ''
-            link_html = ' · '.join(f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>' for label, url in links)
+            # Keep each footer link meaningful outside the card's reading order.
+            link_html = ' · '.join(
+                f'<a aria-label="{html.escape(label + "：" + name, quote=True)}" '
+                f'href="{html.escape(url, quote=True)}">{html.escape(label)}</a>' for label, url in links
+            )
             card = f'<article class="card" data-category="{html.escape(category_id, quote=True)}"><div class="resource-body"><div class="resource-heading"><span class="resource-initial" aria-hidden="true">{html.escape(name[:1].upper())}</span><span class="category">{html.escape(category)}</span></div><h3><a href="{html.escape(primary, quote=True)}">{html.escape(name)}</a></h3>{translation_html}<p>{description_html(description)}</p></div><div class="resource-footer"><span class="resource-domain">{html.escape(domain)}</span><div class="resource-links">{link_html}</div></div></article>'
             cards.append((category_id, card))
     if not cards:
