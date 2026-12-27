@@ -42,3 +42,19 @@ class HeadingLinkTests(unittest.TestCase):
         result = self.check('## C#\n<a id="guide"></a>\n',
                             "[language](README_zh.md#c) [guide](README_zh.md#guide)")
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_custom_ids_do_not_reserve_heading_suffixes(self):
+        for markup in ('<a id="setup"></a>\n## Setup\n', '## Setup\n<a id="setup"></a>\n'):
+            with self.subTest(markup=markup):
+                result = self.check(markup, '[first](README_zh.md#setup) [absent](README_zh.md#setup-1)')
+                self.assertEqual(result.stderr.strip(), 'README.md: missing anchor README_zh.md#setup-1')
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_real_duplicate_headings_keep_their_own_numbering(self):
+        markup = '<a id="setup-1"></a>\n## Setup\n## Setup\n<a id="manual"></a>\n'
+        links = ' '.join(f'[jump](README_zh.md#{target})' for target in ('setup', 'setup-1', 'manual'))
+        result = self.check(markup, links)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.check(markup, links + ' [absent](README_zh.md#setup-2)')
+        self.assertEqual(result.stderr.strip(), 'README.md: missing anchor README_zh.md#setup-2')
+        self.assertNotEqual(result.returncode, 0)

@@ -109,7 +109,9 @@ def links(path):
 
 def anchors(path):
     text = markdown_prose(path)
-    result = set(re.findall(r'\bid=["\']([^"\']+)["\']', text))
+    explicit = set(re.findall(r'\bid=["\']([^"\']+)["\']', text))
+    # GitHub numbers duplicate headings independently of custom HTML anchors.
+    headings = set()
     for heading in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.MULTILINE):
         # Slugs use the visible heading, not closing hashes or link destinations.
         heading = re.sub(r"[ \t]+#+[ \t]*$", "", heading).strip(" \t")
@@ -117,11 +119,11 @@ def anchors(path):
             heading = heading[:label_end + 1] + heading[end:]
         slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         candidate, suffix = slug, 0
-        while candidate in result:
+        while candidate in headings:
             suffix += 1
             candidate = f"{slug}-{suffix}"
-        result.add(candidate)
-    return result
+        headings.add(candidate)
+    return headings | explicit
 
 
 # Historical research and generated website HTML are outside this Markdown check.
