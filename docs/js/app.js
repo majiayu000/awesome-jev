@@ -47,6 +47,7 @@
     document.getElementById("share-status").textContent = "";
     document.getElementById("share-url").hidden = true;
     saveURL(mode);
+    return matches[(page - 1) * pageSize]?.card;
   }
 
   function restoreURL() {
@@ -77,9 +78,9 @@
   document.getElementById("empty-reset").addEventListener("click", () => { reset(); query.focus(); });
   for (const [id, delta] of [["page-prev", -1], ["page-next", 1]]) {
     document.getElementById(id).addEventListener("click", () => {
-      page += delta; render("push");
-      document.querySelector(".catalog-controls").scrollIntoView({ block: "start" });
-      query.focus({ preventScroll: true });
+      page += delta;
+      // Continue reading at the first new result, without focusing the search input.
+      render("push")?.querySelector("h3 a")?.focus();
     });
   }
   document.getElementById("share").addEventListener("click", async () => {
