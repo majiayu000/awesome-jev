@@ -73,9 +73,9 @@
     来源：[Models](https://docs.typesafe.ai/models.md)；[Vercel AI Gateway changelog](https://vercel.com/changelog/typesafe-ai-jev-now-available-on-ai-gateway)；[Cloudflare Workers AI — typesafe/jev](https://developers.cloudflare.com/ai/models/typesafe/jev/)；[OpenRouter 上线说明](https://x.com/OpenRouter/status/2100744709589316009)。
 
 
-17. **JSON Schema 桥 ≠ 任意 Schema**
-    [`jev_jsonschema`](https://github.com/Kiln-AI/jev_jsonschema) 只映射 boolean→Noul、enum→Choice、窄整数区间→Score；自由 `string`、`array`/`object`、`anyOf`/`$ref`、超过 10 档的整数区间会在请求前报错。把「任意 structured output schema」原样丢给该库会失败。
-    来源：[Kiln-AI/jev_jsonschema README — What Isn't Supported](https://github.com/Kiln-AI/jev_jsonschema)。
+17. **JSON Schema 桥：根对象可以用，属性有边界**
+    [`jev_jsonschema`](https://github.com/Kiln-AI/jev_jsonschema) 读取根对象的 `properties`，每个属性对应一个问题。字符串或整数枚举用 Choice，含 2–10 个整数的连续区间用 Score。布尔值和上下界恰为 0、1 的 `number` 都用 Noul，但解码不同：同一个合成值 `0.75`，数值属性保留 `0.75`，布尔属性按默认阈值返回 `true`。嵌套对象、数组、自由字符串，以及属性上的 `anyOf` 或 `$ref` 会被拒绝。
+    转换成功不代表输出满足原 schema 的所有约束。例如，给上述数值属性加上 `multipleOf: 0.5`，转换器仍接受，解码器也仍可返回 `0.75`，但它不是 0.5 的整数倍。使用结果前，用原 schema 再验证一次。来源：[转换逻辑](https://github.com/Kiln-AI/jev_jsonschema/blob/fccea8c2da0edf1bdfd1de30f8664c6684ba6c63/src/jev_jsonschema/to_jev.py) · [解码逻辑](https://github.com/Kiln-AI/jev_jsonschema/blob/fccea8c2da0edf1bdfd1de30f8664c6684ba6c63/src/jev_jsonschema/from_jev.py)。
 
 18. **OpenRouter 上的路径与模型名**
     向 OpenRouter 发送判断请求时，用 `POST /api/v1/decisions`。从旧版 Decisions 接口迁移只需换 URL，保留原有 `questions` 请求体。要固定版本，使用模型页列出的 ID，例如 [`typesafe/jev-1.16`](https://openrouter.ai/typesafe/jev-1.16)；`~typesafe/jev-latest` 是跟随新版本的别名。
@@ -204,7 +204,8 @@
 
 16. **Rate limits and aliases move; gateway IDs differ** — Limits adjust dynamically; pin versioned model IDs for tuned thresholds. Re-check each gateway’s model id and terms. Sources: [Models](https://docs.typesafe.ai/models.md); [Vercel AI Gateway changelog](https://vercel.com/changelog/typesafe-ai-jev-now-available-on-ai-gateway); [Cloudflare typesafe/jev](https://developers.cloudflare.com/ai/models/typesafe/jev/); [OpenRouter launch note](https://x.com/OpenRouter/status/2100744709589316009).
 
-17. **JSON Schema bridges are lossy** — [`jev_jsonschema`](https://github.com/Kiln-AI/jev_jsonschema) maps only a subset of JSON Schema (booleans, enums, narrow integer ranges). Free-form strings, arrays/objects, `anyOf`/`$ref`, and wide integer ranges are rejected before any API call. Source: project README.
+17. **JSON Schema bridge: distinguish the root object from its properties** — [`jev_jsonschema`](https://github.com/Kiln-AI/jev_jsonschema) maps each property of the root object to a question. String or integer enums use Choice; contiguous ranges of 2–10 integers use Score. Booleans and a `number` bounded by exactly 0 and 1 both use Noul. For the same synthetic answer `0.75`, the number stays `0.75` while the boolean becomes `true` at the default threshold. Nested objects, arrays, free-form strings, and property-level `anyOf` or `$ref` are rejected.
+    Conversion is not full schema validation. Add `multipleOf: 0.5` to that number: conversion still succeeds and decoding can still return `0.75`, which the original schema rejects. Validate the decoded output against your original schema before using it. Sources: [converter](https://github.com/Kiln-AI/jev_jsonschema/blob/fccea8c2da0edf1bdfd1de30f8664c6684ba6c63/src/jev_jsonschema/to_jev.py) · [decoder](https://github.com/Kiln-AI/jev_jsonschema/blob/fccea8c2da0edf1bdfd1de30f8664c6684ba6c63/src/jev_jsonschema/from_jev.py).
 
 18. **OpenRouter Decisions path and model ID** — Send judgments to `POST /api/v1/decisions`. When migrating from alpha Decisions, change the URL and keep the existing `questions` body. To pin a version, use its listed ID, e.g. [`typesafe/jev-1.16`](https://openrouter.ai/typesafe/jev-1.16). The alias `~typesafe/jev-latest` follows new releases. Sources: [OpenRouter v1 migration](https://openrouter.ai/blog/announcements/decisions-api-v1/) · [OpenRouter Jev guide](https://openrouter.ai/docs/guides/community/jev).
 
