@@ -28,7 +28,7 @@ function loadCatalog(clipboard, {
       [".resource-domain", text(domain)], ["a", { textContent: footer, href: link.href }],
     ];
     return Object.assign(element(), {
-      link,
+      link, dataset: { category },
       // The generated HTML has no whitespace between sibling elements.
       textContent: title.slice(0, 1).toUpperCase() + fields.map(([, field]) => field.textContent).join(""),
       querySelectorAll(selector) {
@@ -46,11 +46,12 @@ function loadCatalog(clipboard, {
   const location = new URL(address);
   const write = (_, __, url) => writeAddress(location, url);
   const history = { pushState: write, replaceState: write };
+  const window = new EventTarget();
   runInNewContext(readFileSync(join(__dirname, "../docs/js/app.js"), "utf8"),
-    { document, window: new EventTarget(), location, history, URL, URLSearchParams, navigator: { clipboard } });
+    { document, window, location, history, URL, URLSearchParams, navigator: { clipboard } });
 
   const click = id => getElementById(id).dispatchEvent(new Event("click"));
-  return { getElementById, click, location, cards, active: () => active };
+  return { getElementById, click, location, cards, window, active: () => active };
 }
 
 test("paging takes focus to the first matching resource on the new page", () => {
@@ -184,4 +185,63 @@ test("catalog search matches separate fields without inventing terms at their bo
   assert.deepEqual(search("ts"), [], "the end of Ticket and the beginning of Sort are separate fields");
   assert.deepEqual(search("ＳＤＫ Go"), [0], "independent terms can still match different fields");
   assert.deepEqual(search("教程 /typed"), [2], "a visible link label and its URL remain searchable");
+});
+
+test("printing includes all matching pages and returning preserves the screen page", () => {
+  const { getElementById, click, cards, window, active, location } = loadCatalog();
+  const query = getElementById("q");
+  query.value = "needle";
+  query.dispatchEvent(new Event("input"));
+  click("page-next");
+  const shown = () => cards.flatMap((card, i) => card.hidden ? [] : [i]);
+  assert.deepEqual(shown(), [25, 27, 29]);
+  const address = location.href;
+  const focus = active();
+
+  for (let attempt = 0; attempt < 2; attempt++) { // Printing or canceling can be repeated.
+    window.dispatchEvent(new Event("beforeprint"));
+    assert.deepEqual(shown(), Array.from({ length: 15 }, (_, i) => 2 * i + 1));
+    window.dispatchEvent(new Event("afterprint"));
+    assert.deepEqual(shown(), [25, 27, 29]);
+    assert.equal(getElementById("page-status").textContent, "2 / 2");
+    assert.equal(location.href, address);
+    assert.equal(active(), focus);
+  }
+});
+
+test("printing the full directory or an empty result keeps the correct resource set", () => {
+  const { getElementById, cards, window } = loadCatalog();
+  const count = () => cards.filter(card => !card.hidden).length;
+  assert.equal(count(), 12);
+  window.dispatchEvent(new Event("beforeprint"));
+  assert.equal(count(), 30);
+  window.dispatchEvent(new Event("afterprint"));
+  assert.equal(count(), 12);
+  const query = getElementById("q");
+  query.value = "no matches";
+  query.dispatchEvent(new Event("input"));
+  window.dispatchEvent(new Event("beforeprint"));
+  assert.equal(count(), 0);
+  window.dispatchEvent(new Event("afterprint"));
+  assert.equal(count(), 0);
+});
+
+test("print respects category and query together", () => {
+  const resources = Array.from({ length: 30 }, (_, i) => ({
+    title: i < 25 ? "guide" : "other", category: i < 17 || i >= 25 ? "lists" : "research",
+  }));
+  const { getElementById, cards, window, click } = loadCatalog(undefined, { resources });
+  const query = getElementById("q");
+  query.value = "guide";
+  query.dispatchEvent(new Event("input"));
+  const category = getElementById("category");
+  category.value = "lists";
+  category.dispatchEvent(new Event("change"));
+  click("page-next");
+  const shown = () => cards.flatMap((card, i) => card.hidden ? [] : [i]);
+  assert.deepEqual(shown(), [12, 13, 14, 15, 16]);
+  window.dispatchEvent(new Event("beforeprint"));
+  assert.deepEqual(shown(), Array.from({ length: 17 }, (_, i) => i));
+  window.dispatchEvent(new Event("afterprint"));
+  assert.deepEqual(shown(), [12, 13, 14, 15, 16]);
 });

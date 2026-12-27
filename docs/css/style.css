@@ -26,3 +26,9 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .learning-copy{min-width:0}.learning-copy pre{max-width:100%;overflow-x:auto;font-size:12px;line-height:1.7}
+
+@media print {
+  #filters, #category-buttons, #view-switch, #share, #share-status, #share-url, #pagination { display:none!important }
+  .resource-list { display:block }
+  .resource-list .card { break-inside:avoid; margin-bottom:0.5em }
+}
