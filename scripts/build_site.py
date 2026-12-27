@@ -197,6 +197,10 @@ def build():
             if len(fields) != 3:
                 raise ValueError(f'Unexpected catalog row: {line}')
             name, description, raw_links = fields
+            if not name:
+                raise ValueError(f'Missing resource name: {line}')
+            if not description:
+                raise ValueError(f'Missing resource description: {line}')
             links = list(catalog_links(raw_links))
             if not links:
                 raise ValueError(f'Missing resource link: {name}')
