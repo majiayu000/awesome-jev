@@ -13,10 +13,15 @@
   const pageSize = 12;
   let page = 1;
   const normalize = text => text.normalize("NFKC").toLowerCase();
-  const entries = Array.from(grid.querySelectorAll(".card"), card => ({
-    card,
-    text: normalize([card.textContent, ...Array.from(card.querySelectorAll("a"), a => a.href)].join(" ")),
-  }));
+  const entries = Array.from(grid.querySelectorAll(".card"), card => {
+    // Separate displayed fields, but keep inline code inside a description intact.
+    const parts = [];
+    for (const field of card.querySelectorAll(".category, a, p, .resource-domain")) {
+      parts.push(field.textContent);
+      if (field.href) parts.push(field.href);
+    }
+    return { card, text: normalize(parts.join(" ")) };
+  });
   const buttons = Array.from(document.querySelectorAll("#category-buttons button"));
   const views = Array.from(document.querySelectorAll("button[data-view]"));
 

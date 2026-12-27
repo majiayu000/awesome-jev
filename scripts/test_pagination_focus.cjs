@@ -8,6 +8,7 @@ const { runInNewContext } = require("node:vm");
 function loadCatalog(clipboard, {
   address = "https://example.test/catalog",
   writeAddress = (location, url) => { location.href = url; },
+  resources = Array.from({ length: 30 }, (_, i) => ({ title: i % 2 ? "needle" : "other" })),
 } = {}) {
   let active;
   const element = () => Object.assign(new EventTarget(), {
@@ -19,11 +20,21 @@ function loadCatalog(clipboard, {
     if (!byId.has(id)) byId.set(id, element());
     return byId.get(id);
   }
-  const cards = Array.from({ length: 30 }, (_, i) => {
-    const link = Object.assign(element(), { href: `https://example.test/${i}` });
+  const cards = resources.map(({ title, category = "", description = "", domain = "", footer = "", href }, i) => {
+    const link = Object.assign(element(), { textContent: title, href: href || `https://example.test/${i}` });
+    const text = textContent => ({ textContent });
+    const fields = [
+      [".category", text(category)], ["a", link], ["p", text(description)],
+      [".resource-domain", text(domain)], ["a", { textContent: footer, href: link.href }],
+    ];
     return Object.assign(element(), {
-      link, textContent: i % 2 ? "needle" : "other",
-      querySelectorAll: () => [link],
+      link,
+      // The generated HTML has no whitespace between sibling elements.
+      textContent: title.slice(0, 1).toUpperCase() + fields.map(([, field]) => field.textContent).join(""),
+      querySelectorAll(selector) {
+        const tags = selector.split(",").map(s => s.trim());
+        return fields.filter(([tag]) => tags.includes(tag)).map(([, node]) => node);
+      },
       querySelector: selector => selector === "h3 a" ? link : null,
     });
   });
@@ -155,4 +166,22 @@ test("manual sharing uses the clamped page even when the address silently stays 
   const field = getElementById("share-url");
   assert.equal(field.hidden, false);
   assert.equal(field.value, "https://example.test/catalog?page=3#resources");
+});
+
+test("catalog search matches separate fields without inventing terms at their boundaries", () => {
+  const { cards, getElementById } = loadCatalog(undefined, { resources: [
+    { title: "Jev Go", category: "SDK 与客户端", description: "Go client" },
+    { title: "Ticket", category: "路由", description: "Sort local logs" },
+    { title: "Script adapter", description: "Use JS", domain: "tools.test", footer: "教程", href: "https://tools.test/typed" },
+  ] });
+  const query = getElementById("q");
+  const search = value => {
+    query.value = value;
+    query.dispatchEvent(new Event("input"));
+    return cards.flatMap((card, i) => card.hidden ? [] : [i]);
+  };
+  assert.deepEqual(search("js"), [2], "the decorative J followed by the SDK badge is not JavaScript");
+  assert.deepEqual(search("ts"), [], "the end of Ticket and the beginning of Sort are separate fields");
+  assert.deepEqual(search("ＳＤＫ Go"), [0], "independent terms can still match different fields");
+  assert.deepEqual(search("教程 /typed"), [2], "a visible link label and its URL remain searchable");
 });
