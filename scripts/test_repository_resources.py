@@ -15,7 +15,8 @@ class RepositoryResourceTests(unittest.TestCase):
         root = Path(temp.name)
         self.script = root / 'scripts/check_repository.py'
         self.script.parent.mkdir()
-        shutil.copyfile(Path(__file__).with_name(self.script.name), self.script)
+        for name in (self.script.name, "markdown_destination.py"):
+            shutil.copyfile(Path(__file__).with_name(name), self.script.with_name(name))
         for name in ('README.md', 'README_zh.md'):
             (root / name).touch()
         self.files = [root / name for name in ('catalog/entries.json', 'docs/data/entries.json')]

@@ -14,7 +14,8 @@ class ObsoleteCategoryTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.script = self.root / 'scripts/build_site.py'
         self.script.parent.mkdir()
-        shutil.copyfile(Path(__file__).with_name('build_site.py'), self.script)
+        for name in (self.script.name, "markdown_destination.py"):
+            shutil.copyfile(Path(__file__).with_name(name), self.script.with_name(name))
         for name in ('README_zh.md', 'llms.txt'):
             (self.root / name).touch()
         self.catalog = self.root / 'catalog/FULL.md'

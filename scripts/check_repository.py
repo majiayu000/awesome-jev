@@ -2,48 +2,13 @@
 import json
 import re
 from pathlib import Path
-from string import punctuation
 from urllib.parse import unquote, urlsplit
 
+from markdown_destination import link_destination
+
 ROOT = Path(__file__).resolve().parents[1]
-# A same-line title is display text; validate the destination alone.
-LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*\)""")
-# Angle-delimited destinations allow spaces and unbalanced parentheses. An
-# escaped angle bracket is content; an unescaped one ends or invalidates the target.
-ANGLE_DESTINATION = re.compile(r"<((?:\\[^\r\n]|[^<>\\\r\n])*)>")
 BACKTICKS_OR_EOL = re.compile(r"`+|\n")
 errors = []
-
-
-def destination(text, start):
-    """Read an angle-delimited or balanced bare Markdown destination."""
-    if text.startswith('<', start):
-        target = ANGLE_DESTINATION.match(text, start)
-        if not target or not (end := LINK_END.match(text, target.end())):
-            return None
-        url = re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], target[1])
-        return url, end.end()
-
-    depth = 0
-    i = start
-    while i < len(text):
-        char = text[i]
-        if char.isspace():
-            break
-        if char == '\\' and i + 1 < len(text) and text[i + 1] in punctuation:
-            i += 2
-            continue
-        if char == '(':
-            depth += 1
-        elif char == ')':
-            if not depth:
-                break
-            depth -= 1
-        i += 1
-    end = LINK_END.match(text, i)
-    if depth or i == start or not end:
-        return None
-    return re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], text[start:i]), end.end()
 
 
 def inline_links(text):
@@ -73,7 +38,7 @@ def inline_links(text):
             depth += 1
         elif char == ']' and depth:
             depth -= 1
-            if text.startswith('(', i + 1) and (parsed := destination(text, i + 2)):
+            if text.startswith('(', i + 1) and (parsed := link_destination(text, i + 2)):
                 url, end = parsed
                 yield i, end, url
                 i = end  # Skip the title, but keep any surrounding linked badge open.
