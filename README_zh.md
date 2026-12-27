@@ -38,6 +38,7 @@ Jev（TypeSafe System One）的开源项目、SDK、教程和评测精选，帮�
 Jev 用于选择选项、打分和判断条件，结果可供程序继续处理。输出符合规定格式，并不意味着判断一定正确。
 
 - [官方文档](https://docs.typesafe.ai/) - API 说明、快速入门与使用示例。
+- [Jev 1.16 发布说明](https://typesafe.ai/blog/jev-1-16) - TypeSafe 直连的长期支持版本用 `jev-1.16.0`；OpenRouter 上的模型 ID 是 `typesafe/jev-1.16`。
 - [模型能力局限](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md) - Jev 1.13 的已知限制与使用注意事项。
 - [发布介绍](https://typesafe.ai/blog/introducing-system-one-models-and-jev) - TypeSafe 对 Jev 及其适用场景的介绍。
 - [在线试用](https://console.typesafe.ai/) - TypeSafe 提供的 API 试用控制台。
