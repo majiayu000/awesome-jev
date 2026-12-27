@@ -35,6 +35,32 @@ class CatalogURLTests(unittest.TestCase):
                 for name in ("index.html", "categories/official.html")
             }
 
+    def test_link_examples_in_code_spans_never_supply_card_targets(self):
+        primary = "https://example.org/real-project"
+        manual = "https://example.org/manual"
+        sample = "https://example.org/sample-only"
+        for example in (f"`[Sample]({sample})`", f"``one ` [Sample]({sample})``"):
+            with self.subTest(example=example):
+                pages = self.build(
+                    f"{example} · [Project]({primary}) · {example} · [Manual]({manual})",
+                    f"- [Project]({primary}) - 实际项目说明\n",
+                )
+                for name, content in pages.items():
+                    self.assertIn(f'<h3><a href="{primary}">Handbook</a>', content, name)
+                    self.assertIn('<p class="resource-zh" lang="zh-CN">实际项目说明</p>', content, name)
+                    self.assertIn(f'<a href="{manual}">Manual</a>', content, name)
+                    self.assertNotIn(sample, content, name)
+
+    def test_unmatched_and_escaped_backticks_leave_real_links_visible(self):
+        primary = "https://example.org/real-project"
+        manual = "https://example.org/manual"
+        for prefix, suffix in (("` unmatched", ""), (r"\` literal", r"\`")):
+            with self.subTest(prefix=prefix):
+                pages = self.build(f"{prefix} [Project]({primary}) {suffix} · [Manual]({manual})", "")
+                for name, content in pages.items():
+                    self.assertIn(f'<h3><a href="{primary}">Handbook</a>', content, name)
+                    self.assertIn(f'<a href="{manual}">Manual</a>', content, name)
+
     def test_secondary_reference_does_not_supply_the_resource_description(self):
         guide = "https://example.org/handbook"
         upstream = "https://example.org/upstream"

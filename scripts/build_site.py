@@ -67,6 +67,31 @@ def link_destination(text, start):
     return re.sub(r'\\(.)', lambda m: m[1] if m[1] in punctuation else m[0], text[start:i]), end.end()
 
 
+LINK_CELL_TOKEN = re.compile(r"\\[\\`\[]|`+|\[")
+BACKTICKS = re.compile(r"`+")
+
+
+def catalog_links(text):
+    """Yield actual inline links in a single Markdown table cell."""
+    pos = 0
+    while token := LINK_CELL_TOKEN.search(text, pos):
+        pos = token.end()
+        if token[0].startswith('\\'):
+            continue  # Escaped backticks and brackets are literal punctuation.
+        if token[0].startswith('`'):
+            # Only a run of exactly the opener's length closes a code span.
+            # An unmatched opener is literal and does not hide later links.
+            for closer in BACKTICKS.finditer(text, pos):
+                if closer[0] == token[0]:
+                    pos = closer.end()
+                    break
+            continue
+        match = INLINE_LINK_START.match(text, token.start())
+        if match and (parsed := link_destination(text, match.end())):
+            url, pos = parsed  # A title can itself contain link-looking text.
+            yield match[1], url
+
+
 def prose_lines(markdown):
     """Yield top-level lines outside code fences and HTML comment blocks."""
     fence = None
@@ -134,13 +159,7 @@ def build():
             if len(fields) != 3:
                 raise ValueError(f'Unexpected catalog row: {line}')
             name, description, raw_links = fields
-            links = []
-            pos = 0
-            while match := INLINE_LINK_START.search(raw_links, pos):
-                pos = match.end()
-                if parsed := link_destination(raw_links, pos):
-                    url, pos = parsed  # A title can itself contain link-looking text.
-                    links.append((match[1], url))
+            links = list(catalog_links(raw_links))
             if not links:
                 raise ValueError(f'Missing resource link: {name}')
             for _, url in links:
