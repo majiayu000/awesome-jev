@@ -110,6 +110,11 @@ def unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def reject_non_json_number(token: str) -> None:
+    # The default decoder accepts these JavaScript constants, even in unused fields.
+    raise ValueError(f"Invalid JSON number: {token}")
+
+
 def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict[str, Any]:
     if not api_key.strip() or "\n" in api_key or "\r" in api_key:
         raise ValueError("Set a valid TYPESAFE_API_KEY in the environment.")
@@ -124,7 +129,7 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
         raw = res.read(1_000_001)
     if len(raw) > 1_000_000:
         raise ValueError("Response exceeds the tutorial's size limit.")
-    result = json.loads(raw, object_pairs_hook=unique_members)
+    result = json.loads(raw, object_pairs_hook=unique_members, parse_constant=reject_non_json_number)
     if not isinstance(result, dict):
         raise ValueError("Expected a JSON object from the API.")
     return result
