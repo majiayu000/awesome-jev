@@ -1,9 +1,11 @@
 """Offline checks for category discovery, preserved resources and page metadata."""
+import shutil
+import subprocess
 import unittest
 import xml.etree.ElementTree as ET
 from collections import Counter
 from html.parser import HTMLParser
-from pathlib import PurePosixPath, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit, unquote
 import build_site
 
@@ -52,6 +54,11 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(set(page.categories), {key})
                 categories.update(page.categories)
         self.assertEqual(categories, home)
+
+    @unittest.skipUnless(shutil.which("node"), "Node is required to exercise the catalog JavaScript")
+    def test_pagination_focus(self):
+        subprocess.run(["node", "--test", str(Path(__file__).with_name("test_pagination_focus.cjs"))],
+                       check=True)
 
     def test_category_picker_is_hidden_only_on_scoped_pages(self):
         for name, page in self.pages.items():
