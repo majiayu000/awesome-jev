@@ -68,7 +68,9 @@ Jev 用于选择选项、打分和判断条件，结果可供程序继续处理�
 
 ## 浏览器自动化
 
-- [jev-ultrafast](https://github.com/browser-use/jev-ultrafast) - 浏览器自动化工具，由 Jev 选择操作与 DOM 元素，由语言模型生成输入文字；需要 Python 3.12+、Chrome、Jev 与文字模型服务。
+要使用内置的 ultrafast 模式，请看 [Browser Use 主项目](https://github.com/browser-use/browser-use)；下方 Jev 仓库保留了最初的实验实现。
+
+- [jev-ultrafast](https://github.com/browser-use/jev-ultrafast) - Browser Use 与 TypeSafe 最初的浏览器自动化工具：Jev 选择操作与元素，小型语言模型在需要输入时生成文字。
 - [typesafe-computer-use](https://github.com/awlevin/typesafe-computer-use) - 利用 OCR 识别的文字帮助 Jev 选择电脑操作。
 
 ## 应用与游戏

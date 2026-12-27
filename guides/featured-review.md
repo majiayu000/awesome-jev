@@ -13,6 +13,12 @@
 
 安装与导入通过仅说明本次环境中的包可用。没有调用真实 Jev API，没有复现作者的准确率、成本或速度，没有验证生产环境兼容性。密钥、服务额度与 CLI 登录需要使用者自行准备。
 
+### 浏览器项目后续 / Browser project follow-up
+
+上表记录的是原始实验。[实验仓库说明](https://github.com/browser-use/jev-ultrafast/blob/86e0096bf086cc327dccfc365e6cf06af38ac7e6/README.md#L3-L8)现将用户引向 Browser Use 内置的 ultrafast 模式。[主项目的用法](https://github.com/browser-use/browser-use/blob/fb2d8d0d31b2ad1203c291c9f304a53e833d360f/README.md#L178)为 `Agent(task, mode='ultrafast')`。实验中使用的 Jev、文字模型与耗时记录不能直接套用到内置模式。此处只核对了上游说明，未运行两种实现。
+
+The September review covers the original Jev experiment. Upstream now points readers to ultrafast mode in Browser Use itself. The two links above identify the original implementation and the integrated mode; the experiment’s model requirements and timing are not evidence about the latter. Neither implementation was run for this follow-up.
+
 ## English
 
 Checked on 2026-09-20: all four repositories linked by the homepage feature cards were public, unarchived and enabled. Links above point to the reviewed README commits. The JavaScript SDK 0.6.0 and Python SDK 0.7.0 installed and imported in isolated environments; jev-router 0.3.0 installed with npm lifecycle scripts disabled. Browser automation was reviewed from its README and dependency declaration only. No live API calls, browser-control sessions, routing sessions or performance reproductions were performed. The router now documents both Claude Code and Codex support.

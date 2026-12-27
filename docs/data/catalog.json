@@ -4122,12 +4122,16 @@
       "category_id": "browser",
       "category": "浏览器与电脑操作",
       "name": "Jev Ultrafast",
-      "description": "Browser Use's ultrafast agent: Jev picks the operation and DOM element in one request; a small LLM only writes text when typing is needed.",
-      "description_zh": "浏览器自动化工具，由 Jev 选择操作与 DOM 元素，由语言模型生成输入文字；需要 Python 3.12+、Chrome、Jev 与文字模型服务。",
+      "description": "Original Browser Use × TypeSafe experiment: Jev chooses an operation and element, and a small LLM supplies text. For the integrated ultrafast mode, use the Browser Use project.",
+      "description_zh": "Browser Use 与 TypeSafe 最初的浏览器自动化工具：Jev 选择操作与元素，小型语言模型在需要输入时生成文字。",
       "links": [
         {
-          "label": "仓库",
+          "label": "原始实验",
           "url": "https://github.com/browser-use/jev-ultrafast"
+        },
+        {
+          "label": "内置模式",
+          "url": "https://github.com/browser-use/browser-use"
         },
         {
           "label": "网站",

@@ -349,7 +349,7 @@
 | 项目或资源 | 说明 | 链接 |
 | --- | --- | --- |
 | jev-skip | Browser extension that uses Jev to identify potential sponsor segments from YouTube captions. | [仓库](https://github.com/valentynkit/jev-skip) |
-| Jev Ultrafast | Browser Use's ultrafast agent: Jev picks the operation and DOM element in one request; a small LLM only writes text when typing is needed. | [仓库](https://github.com/browser-use/jev-ultrafast) · [网站](https://browser-use.com) · [文章](https://x.com/gregpr07/status/2100411066966749359) · [HN 讨论](https://news.ycombinator.com/item?id=49735979) |
+| Jev Ultrafast | Original Browser Use × TypeSafe experiment: Jev chooses an operation and element, and a small LLM supplies text. For the integrated ultrafast mode, use the Browser Use project. | [原始实验](https://github.com/browser-use/jev-ultrafast) · [内置模式](https://github.com/browser-use/browser-use) · [网站](https://browser-use.com) · [文章](https://x.com/gregpr07/status/2100411066966749359) · [HN 讨论](https://news.ycombinator.com/item?id=49735979) |
 | typesafe-computer-use | Computer use for about $0.0002 a step: OCR the screen, classify the next action with TypeSafe, click. macOS. | [仓库](https://github.com/awlevin/typesafe-computer-use) · [文章](https://x.com/awlevin/status/2100262612428894676) |
 | mobile-jev | Standalone Android agent for Mobilerun where Jev makes every decision, with a live React studio and an Uber demo. | [仓库](https://github.com/droidrun/mobile-jev) |
 | unclutter | WXT browser extension: Jev-powered page clutter removal with reusable template rules. | [仓库](https://github.com/kitze/unclutter) · [文章](https://x.com/thekitze/status/2100595129874817340) |
