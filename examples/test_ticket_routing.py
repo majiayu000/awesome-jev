@@ -166,6 +166,12 @@ class RoutingTests(unittest.TestCase):
             ((0.34, 0.33, 0.33), 0.99, 2, "invalid_response"),
             # A contradictory low confidence is a bad response, not normal abstention.
             ((0.90, 0.05, 0.05), 0.10, 2, "invalid_response"),
+            # Confidence 0.70 implies a top probability of 0.80. Exactly one
+            # percentage point either way is allowed; values outside it are not.
+            ((0.79, 0.11, 0.10), 0.70, 0, "proposed_only_not_executed"),
+            ((0.81, 0.10, 0.09), 0.70, 0, "proposed_only_not_executed"),
+            ((0.7899999999999999, 0.11, 0.10), 0.70, 2, "invalid_response"),
+            ((0.8100000000000002, 0.10, 0.09), 0.70, 2, "invalid_response"),
             # Rounded values from the published three-option example remain usable.
             ((0.67, 0.20, 0.13), 0.50, 0, "proposed_only_not_executed"),
             ((0.40, 0.30, 0.30), 0.10, 0, "below_example_threshold"),

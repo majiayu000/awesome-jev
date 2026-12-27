@@ -6,6 +6,7 @@ Python 3.10+. This program prints a proposed queue; it does not act on a ticket.
 from __future__ import annotations
 
 import argparse
+from decimal import Decimal
 from http.client import HTTPException
 import json
 import math
@@ -97,9 +98,12 @@ def propose_queue(response: Any, threshold: float) -> dict[str, str]:
         return fallback
     # Choice confidence is the top probability rescaled from uniform to certain.
     # Allow a percentage point of rounding in the probability comparison.
-    baseline = 1 / len(probabilities)
-    implied_top = baseline + (1 - baseline) * confidence
-    if not math.isclose(probabilities[choice], implied_top, rel_tol=0, abs_tol=0.01):
+    # Compare in decimal and multiply through by the option count so that
+    # neither a repeating baseline (1/3) nor a binary float moves the boundary.
+    count = len(probabilities)
+    scaled_top = count * Decimal(str(probabilities[choice]))
+    scaled_expected = 1 + (count - 1) * Decimal(str(confidence))
+    if abs(scaled_top - scaled_expected) > count * Decimal("0.01"):
         return fallback
     if choice == "other":
         return {"queue": "human_review", "reason": "outside_supported_categories"}
