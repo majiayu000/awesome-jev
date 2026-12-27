@@ -128,11 +128,39 @@ def prose_lines(markdown):
             if match and match[1].startswith(fence) and not match[2].strip(' \t'):
                 fence = None
         elif re.match(r' {0,3}<!--', line):
+            yield ''  # A comment interrupts any preceding table.
             in_comment = '-->' not in line
         elif match and (match[1][0] == '~' or '`' not in match[2]):
+            yield ''  # A fenced block also ends a table.
             fence = match[1]
         else:
             yield line
+
+
+def catalog_records(markdown):
+    """Yield source lines and resource fields; outer pipes are optional in a table."""
+    after_header = in_table = False
+    for line in prose_lines(markdown):
+        row = line.lstrip(' ')
+        if ('|' not in row or len(line) - len(row) > 3 or row.startswith('\t')
+                or re.match(r'(?:#{1,6}(?:\s|$)|>|[-+*]\s|\d{1,9}[.)]\s)', row)):
+            after_header = in_table = False
+            yield line, None
+            continue
+        bordered = row.startswith('|')
+        cells = re.split(r'(?<!\\)\|', row.removeprefix('|'))
+        if len(cells) > 1 and not cells[-1].strip():
+            cells.pop()
+        fields = [cell.replace(r'\|', '|').strip() for cell in cells]
+        if fields == ['项目或资源', '说明', '链接']:
+            after_header, in_table = True, False
+            continue
+        if len(fields) == 3 and all(re.fullmatch(r':?-+:?', field) for field in fields):
+            in_table, after_header = after_header, False
+            continue
+        after_header = False
+        # Keep standalone explicitly bordered rows supported by the existing catalog.
+        yield line, fields if bordered or in_table else None
 
 
 def translation_key(url):
@@ -171,21 +199,13 @@ def build():
     # Reuse maintained Chinese descriptions instead of a second translation database.
     chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text(encoding='utf-8'))
     category_id = category = ''
-    for line in prose_lines((ROOT / 'catalog/FULL.md').read_text(encoding='utf-8')):
+    for line, fields in catalog_records((ROOT / 'catalog/FULL.md').read_text(encoding='utf-8')):
         if match := re.fullmatch(r'<a id="([^"]+)"></a>', line):
             category_id = match[1]
         elif line.startswith('## ') and category_id:
             category = line[3:]
             categories[category_id] = category
-        elif line.startswith('|') and category_id:
-            # A backslash-escaped pipe is cell text, not a column separator.
-            cells = re.split(r'(?<!\\)\|', line[1:])
-            if len(cells) > 1 and not cells[-1].strip():
-                cells.pop()  # The optional closing pipe leaves an empty field.
-            fields = [cell.replace(r'\|', '|').strip() for cell in cells]
-            delimiter = len(fields) == 3 and all(re.fullmatch(r':?-+:?', field) for field in fields)
-            if fields[0] == '项目或资源' or delimiter:
-                continue
+        elif fields is not None and category_id:
             if len(fields) != 3:
                 raise ValueError(f'Unexpected catalog row: {line}')
             name, description, raw_links = fields

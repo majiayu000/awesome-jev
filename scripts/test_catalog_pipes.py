@@ -8,7 +8,7 @@ from shutil import copyfile
 
 
 class CatalogPipesTests(unittest.TestCase):
-    def build(self, row, separator="| --- | --- | --- |"):
+    def build(self, row, separator="| --- | --- | --- |", header="| 项目或资源 | 说明 | 链接 |"):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             (root / "scripts").mkdir()
@@ -20,7 +20,7 @@ class CatalogPipesTests(unittest.TestCase):
             (root / "catalog/FULL.md").write_text(
                 '<a id="official"></a>\n\n'
                 "## Official\n\n"
-                "| 项目或资源 | 说明 | 链接 |\n"
+                f"{header}\n"
                 f"{separator}\n"
                 f"{row}\n",
                 encoding="utf-8",
@@ -61,6 +61,31 @@ class CatalogPipesTests(unittest.TestCase):
                 for title, slug in (("Existing", "old"), ("Compact", "new")):
                     link = f'<h3><a href="https://example.org/{slug}">{title}</a>'
                     self.assertEqual(content.count(link), 1)
+
+    def test_rows_without_outer_pipes_survive_alongside_bordered_rows(self):
+        result, pages = self.build(
+            "| Bordered | Kept. | [Docs](https://example.org/first) |\n"
+            r"Unbordered | Choices A \| B. | [Docs](https://example.org/second)" "\n"
+            "Mixed | Kept too. | [Docs](https://example.org/third) |",
+            header="项目或资源 | 说明 | 链接", separator=":--- | :---: | ---:",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(pages), {"index.html", "official.html"})
+        for content in pages.values():
+            for slug in ("first", "second", "third"):
+                self.assertEqual(content.count(f'<h3><a href="https://example.org/{slug}">'), 1)
+            self.assertIn("<p>Choices A | B.</p>", content)
+
+    def test_borderless_prose_outside_resource_table_does_not_create_cards(self):
+        note = "An example | not a resource | [Docs](https://example.org/note)"
+        for boundary in ("\n", "<!-- note -->\n", "```\nexample\n```\n", "### More | notes\n"):
+            with self.subTest(boundary=boundary):
+                result, pages = self.build(
+                    "| First | Kept. | [Docs](https://example.org/first) |\n" + boundary + note
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for content in pages.values():
+                    self.assertNotIn("https://example.org/note", content)
 
     def test_unescaped_extra_column_is_still_rejected(self):
         result, pages = self.build(r"| Jev | Glossary | A fourth field | [Guide](https://example.org/jev) |")
