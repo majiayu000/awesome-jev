@@ -50,6 +50,21 @@ class CatalogURLTests(unittest.TestCase):
                 with self.subTest(url=url, links=links):
                     self.build(links, "", invalid_url=url)
 
+    def test_wrapped_chinese_description_stays_with_its_resource(self):
+        project = "https://example.org/project"
+        paragraph = (f"- [Project]({project}) - 工单建议只用于演示，\n"
+                     "  不会执行操作。\n  Requires manual review.\n")
+        for boundary in ("\n", "  - Nested note\n", "  1. Nested step\n", "  > Quote\n",
+                         "  ## Heading\n", "  ---\n", "  ~~~\n  fenced\n  ~~~\n",
+                         "  <!-- hidden -->\n", "- [Other](https://example.net) - 其他条目\n"):
+            with self.subTest(boundary=boundary):
+                readme = paragraph + boundary + "  Separate note.\n"
+                pages = self.build(f"[Project]({project})", readme)
+                for page, content in pages.items():
+                    self.assertIn('<p class="resource-zh" lang="zh-CN">'
+                                  '工单建议只用于演示， 不会执行操作。 Requires manual review.</p>', content, page)
+                    self.assertNotIn("Separate note.", content, page)
+
     def test_valid_custom_ports_remain_in_published_links(self):
         primary = "https://example.org:8443/project"
         manual = "http://[2001:db8::1]:8080/guide"
