@@ -15,6 +15,8 @@ class Page(HTMLParser):
         super().__init__()
         self.links, self.assets, self.ids, self.categories = [], [], set(), []
         self.category_labels = []
+        self.card_links = set()
+        self.in_card = False
         self.canonical, self.h1 = None, 0
         self.feed(content)
 
@@ -26,6 +28,8 @@ class Page(HTMLParser):
             self.category_labels.append(attrs)
         if tag == 'a':
             self.links.append(attrs.get('href', ''))
+            if self.in_card:
+                self.card_links.add(build_site.translation_key(attrs['href']))
         if tag == 'script' or tag == 'img':
             self.assets.append(attrs.get('src', ''))
         if tag == 'link' and attrs.get('rel') == 'stylesheet':
@@ -36,6 +40,11 @@ class Page(HTMLParser):
             self.h1 += 1
         if tag == 'article' and attrs.get('class') == 'card':
             self.categories.append(attrs['data-category'])
+            self.in_card = True
+
+    def handle_endtag(self, tag):
+        if tag == 'article':
+            self.in_card = False
 
 
 class SiteTests(unittest.TestCase):
@@ -59,6 +68,20 @@ class SiteTests(unittest.TestCase):
     def test_pagination_focus(self):
         subprocess.run(["node", "--test", str(Path(__file__).with_name("test_pagination_focus.cjs"))],
                        check=True)
+
+    def test_curated_reading_picks_are_available_on_catalog_cards(self):
+        # The maintained pick format is "- [name](URL) - description". Other
+        # links (navigation, historical updates, citations) aren't directory picks.
+        root = build_site.ROOT
+        picks = set()
+        for path in [root / 'README.md', root / 'README_zh.md', *sorted((root / 'taxonomy').glob('*.md'))]:
+            picks.update(build_site.chinese_descriptions(path.read_text(encoding='utf-8')))
+        self.assertTrue(picks)
+        category_links = set().union(*(page.card_links for name, page in self.pages.items()
+                                      if name.startswith('categories/')))
+        for scope, links in [('directory', self.pages['index.html'].card_links), ('category pages', category_links)]:
+            with self.subTest(scope=scope):
+                self.assertEqual(sorted(picks - links), [], 'Missing curated URLs from catalog cards')
 
     def test_category_picker_is_hidden_only_on_scoped_pages(self):
         for name, page in self.pages.items():

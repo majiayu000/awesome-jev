@@ -24,15 +24,16 @@
 
 | 项目或资源 | 说明 | 链接 |
 | --- | --- | --- |
+| Official demo index | TypeSafe’s directory of Jev demonstrations. | [官方文档](https://docs.typesafe.ai/demos.md) |
 | TypeSafe AI | Company homepage, waitlist, and product overview. | [网站](https://typesafe.ai) |
-| Documentation | Introduction, primitives, patterns, cookbooks, HTTP API, and SDK references. | [网站](https://docs.typesafe.ai) · [网站](https://docs.typesafe.ai/) |
+| Documentation | Introduction, primitives, patterns, cookbooks, HTTP API, and SDK references. | [网站](https://docs.typesafe.ai) · [网站](https://docs.typesafe.ai/) · [文档索引](https://docs.typesafe.ai/llms.txt) |
 | Quick start | Shortest path from an API key to a typed decision. | [网站](https://docs.typesafe.ai/introduction/quickstart) |
-| Playground | Paste a state, add questions, and see typed answers in the browser. | [网站](https://console.typesafe.ai/playground) |
+| Playground | Paste a state, add questions, and see typed answers in the browser. | [网站](https://console.typesafe.ai/playground) · [控制台入口](https://console.typesafe.ai/) |
 | HTTP API reference | Request and response contract for POST /v1/systemone. | [网站](https://docs.typesafe.ai/api) |
 | Primitives | Choice, Score, and Noul: the three question types and what they return. | [网站](https://docs.typesafe.ai/primitives) |
 | Patterns | Speculative fan-out, confidence-gated routing, composite scoring, and intent routing. | [网站](https://docs.typesafe.ai/patterns) |
 | Cookbooks | Reproducible recipes: parallel questions, reranking, guardrails, citation checks, extraction, hierarchical classification. | [网站](https://docs.typesafe.ai/cookbooks/parallel_questions) |
-| Smart home demo | Official interactive demo of speculative fan-out: many questions in one call, code keeps the relevant answers. | [网站](https://docs.typesafe.ai/demos/smart-home) |
+| Smart home demo | Official interactive demo of speculative fan-out: many questions in one call, code keeps the relevant answers. | [网站](https://docs.typesafe.ai/demos/smart-home) · [Markdown](https://docs.typesafe.ai/demos/smart-home.md) |
 | Workflow evals | Published eval methodology and per-model results for System One workflows. | [网站](https://evals.typesafe.ai) · [网站](https://evals.typesafe.ai/) |
 | Jev 1.16 release | TypeSafe names its native LTS model `jev-1.16.0`. The OpenRouter model ID is `typesafe/jev-1.16`. | [TypeSafe 公告](https://typesafe.ai/blog/jev-1-16) · [OpenRouter 模型页](https://openrouter.ai/typesafe/jev-1.16) |
 | Jev 1.13 jaggedness | TypeSafe’s documented limitations for Jev 1.13. This report does not evaluate later releases. | [网站](https://docs.typesafe.ai/model-jaggedness/jev-1.13) |
@@ -127,6 +128,8 @@
 
 | 项目或资源 | 说明 | 链接 |
 | --- | --- | --- |
+| Cloudflare Workers AI | Cloudflare’s documentation for its TypeSafe Jev integration. | [服务商文档](https://developers.cloudflare.com/ai/models/typesafe/jev/) |
+| OpenRouter launch announcement | OpenRouter’s announcement of Jev beta access; check the provider for current availability. | [历史公告](https://x.com/OpenRouter/status/2100744709589316009) |
 | eve | Vercel's open agent framework, which ships Jev as the default evaluation model in its experimental evaluate path. | [仓库](https://github.com/vercel/eve) · [网站](https://eve.dev) |
 | ai-cli | Vercel Labs terminal CLI that can run Jev as the evaluation model for its evaluate command. | [仓库](https://github.com/vercel-labs/ai-cli) · [网站](https://ai-cli.dev) |
 | Loki | Self-improving agent harness with an optional TypeSafe Jev companion for typed Choice, Score, and Noul judgments. | [仓库](https://github.com/wundercorp/loki) · [网站](https://loki.computer) · [文章](https://x.com/wundercorp/status/2100619500966056196) |
@@ -348,7 +351,7 @@
 | 项目或资源 | 说明 | 链接 |
 | --- | --- | --- |
 | jev-skip | Browser extension that uses Jev to identify potential sponsor segments from YouTube captions. | [仓库](https://github.com/valentynkit/jev-skip) |
-| Jev Ultrafast | Browser Use's ultrafast agent: Jev picks the operation and DOM element in one request; a small LLM only writes text when typing is needed. | [仓库](https://github.com/browser-use/jev-ultrafast) · [网站](https://browser-use.com) · [文章](https://x.com/gregpr07/status/2100411066966749359) |
+| Jev Ultrafast | Browser Use's ultrafast agent: Jev picks the operation and DOM element in one request; a small LLM only writes text when typing is needed. | [仓库](https://github.com/browser-use/jev-ultrafast) · [网站](https://browser-use.com) · [文章](https://x.com/gregpr07/status/2100411066966749359) · [HN 讨论](https://news.ycombinator.com/item?id=49735979) |
 | typesafe-computer-use | Computer use for about $0.0002 a step: OCR the screen, classify the next action with TypeSafe, click. macOS. | [仓库](https://github.com/awlevin/typesafe-computer-use) · [文章](https://x.com/awlevin/status/2100262612428894676) |
 | mobile-jev | Standalone Android agent for Mobilerun where Jev makes every decision, with a live React studio and an Uber demo. | [仓库](https://github.com/droidrun/mobile-jev) |
 | unclutter | WXT browser extension: Jev-powered page clutter removal with reusable template rules. | [仓库](https://github.com/kitze/unclutter) · [文章](https://x.com/thekitze/status/2100595129874817340) |
@@ -403,6 +406,7 @@
 
 | 项目或资源 | 说明 | 链接 |
 | --- | --- | --- |
+| jev-wechat-live | 微信浮层实验。作者在已知问题中说明，对言外之意的判断不准确。 | [仓库](https://github.com/duckegg0623-create/jev-wechat-live) |
 | jev-trader | One AI trade decision every Monad block. Jev on Kuru MON-USDC. | [仓库](https://github.com/jarrodwatts/jev-trader) · [网站](https://jev-trader.vercel.app/) · [文章](https://x.com/jarrodwatts/status/2100356151468585346) |
 | notra | Marketing analytics platform whose feature flag routes brand-visibility classifiers off an LLM and onto Jev boolean decisions. | [仓库](https://github.com/usenotra/notra) · [网站](https://www.usenotra.com/) |
 | jevmeter | Put a live Jev (TypeSafe) meter on any video: every sentence scored, rendered as a 16:9 edit | [仓库](https://github.com/ChetasLua/jevmeter) · [文章](https://x.com/chetaslua/status/2100602714204049588) |
@@ -612,7 +616,7 @@
 | jev-t-rex-runner | Chrome dino game played by Typesafe AI Jev model | [仓库](https://github.com/joshlarsen/jev-t-rex-runner) · [网站](https://devfolioco.github.io/t-rex-runner-game/) |
 | Jev Driving Lab | Interactive experiments from support routing to a 3D driving simulation: structured sensor state in, typed steer, brake, and overtake decisions out. | [仓库](https://github.com/kavehmz/typesafe-playground) · [文章](https://x.com/kavehmz/status/2100616111771238881) |
 | Jev Tetris | Jev picks rotation and column from holes, stack height, and bumpiness. | [网站](https://jev-omega.vercel.app) |
-| Jev Pac-Man | The maze as JSON; Jev picks the turn at each junction in real time. | [网站](https://jev-pacman.ephraimduncan.com) |
+| Jev Pac-Man | The maze as JSON; Jev picks the turn at each junction in real time. The author later reported being unable to repeat an earlier win. | [网站](https://jev-pacman.ephraimduncan.com) · [作者后续](https://x.com/ephraimduncan/status/2100554620254752981) |
 | Hollow Creek | Village NPCs that judge you each tick, deciding what to do and how they feel, instead of chatting. | [网站](https://hollow-creek-sigma.vercel.app) |
 | Jev Arcade | Krunker-style 1v1 FPS where Jev decides move, aim, ADS, fire, and jump at about 9 Hz. | [网站](https://jev-arcade.vercel.app/duel) · [文章](https://x.com/Neel490/status/2100618722318688753) |
 | Game Plan | Small game that tests how Jev handles unknown input. | [网站](https://game-plan.adriaansendennis.workers.dev/play) · [文章](https://x.com/DennisAdriaans/status/2100616874719347136) |
@@ -705,6 +709,7 @@
 
 | 项目或资源 | 说明 | 链接 |
 | --- | --- | --- |
+| Benchmarking Jev in an agent harness | Author-reported agent-harness evaluation covering both successes and failures; not reproduced by this list. | [文章](https://dev.to/aitejiu/benchmarking-jev-what-a-decision-model-can-and-cant-do-in-an-agent-harness-20po) |
 | Jev in the Wild: A Data-Driven Analysis of the Jev Model's Functionality, Applications and Ecosystem | Authors report an analysis of 2,170 public GitHub Jev projects collected through 2026-09-22, examining early growth, application domains, and decision-use patterns; the findings have not been independently reproduced here. | [论文](https://arxiv.org/abs/2609.30216) |
 | openjev (TheoLeeCJ) | Can we run something like Jev on a 3090 at home? | [仓库](https://github.com/TheoLeeCJ/openjev) · [网站](https://openjev.com) · [文章](https://x.com/hhkkmon/status/2100443314957038010) |
 | jevlike | Train a small model that chooses among a changing list of text options, one probability per option in a single pass. Includes Doom, chess, and Wikispeedia demos. | [仓库](https://github.com/vinnylarouge/jevlike) · [文章](https://x.com/hhkkmon/status/2100443314957038010) |
@@ -820,7 +825,7 @@
 | --- | --- | --- |
 | awesome-typesafe | Curated list of official resources and community projects for TypeSafe, System One models, and Jev, with a GitHub Pages site. | [仓库](https://github.com/AbdelStark/awesome-typesafe) · [网站](https://abdelstark.github.io/awesome-typesafe/) |
 | awesome-jev (yibie) | A curated list of public projects, integrations, and discussions built on Jev — TypeSafe AI's System One model for typed decisions. | [仓库](https://github.com/yibie/awesome-jev) |
-| awesome-jev (AnotiaWang) | A curated list of awesome Jev / TypeSafe System One applications, libraries, and resources. | [仓库](https://github.com/AnotiaWang/awesome-jev) · [文章](https://x.com/0xLogicrw/status/2100478725393686556) |
+| awesome-jev (AnotiaWang) | A curated list of awesome Jev / TypeSafe System One applications, libraries, and resources. | [仓库](https://github.com/AnotiaWang/awesome-jev) · [文章](https://x.com/0xLogicrw/status/2100478725393686556) · [中文清单](https://github.com/AnotiaWang/awesome-jev/blob/main/README_zh.md) |
 | Anil-matcha/awesome-jev-by-typesafe | Evidence-backed use cases, patterns, prompts, and starter code for TypeSafe Jev — a System One model for fast, typed, confidence-aware decisions in software. | [仓库](https://github.com/Anil-matcha/awesome-jev-by-typesafe) · [网站](https://typesafe.ai/) |
 | cobanov/awesome-jev | A curated, source-backed list of projects built with Jev, TypeSafe AI's System One model for typed decisions. | [仓库](https://github.com/cobanov/awesome-jev) |
 | fatwang2/awesome-jev | A source-backed Jev project directory with a reusable Jev-only GitHub review workflow. | [仓库](https://github.com/fatwang2/awesome-jev) |
@@ -844,6 +849,16 @@
 
 | 项目或资源 | 说明 | 链接 |
 | --- | --- | --- |
+| OrcaRouter: Jev and the available evidence | Overview of Jev’s use cases, public evidence and open questions. | [中文](https://www.orcarouter.ai/zh-CN/blog/jev-typesafe-system-one-what-we-know) · [English](https://www.orcarouter.ai/blog/jev-typesafe-system-one-what-we-know) |
+| 宝玉：用判断函数理解 Jev | 从路由、分类和打分解释 Jev 的用途。属于第三方解读。 | [文章](https://x.com/dotey/status/2100109937237987823) |
+| 极客公园 · 知乎转载 | 从产品角度介绍不生成文本的决策模型，非独立评测。 | [文章](https://zhuanlan.zhihu.com/p/2084250679376462979) |
+| 七牛云 · Jev 使用指南 | 第三方教程，介绍 API、判断原语与置信度路由。 | [文章](https://news.qiniu.com/archives/1789969178302) |
+| 掘金 · Jev 调研笔记 | 讨论限定输出类型与选错答案之间的区别。 | [文章](https://juejin.cn/post/7686669083098775562) |
+| remio · 程序决策与聊天生成 | 中文入门文章，比较程序中的模型判断与聊天生成。 | [文章](https://www.remio.ai/zh/post/typesafe-jev-model-rejects-chatbots-for-programmatic-decisions-zh) |
+| OurCoders · 格式与判断 | 讨论输出格式正确与判断正确的区别。 | [文章](https://ourcoders.com/tech/show/tech-20260916-001-07/) |
+| 人人都是产品经理 · Jev 介绍 | 面向非技术读者的产品介绍。 | [文章](https://www.woshipm.com/share/6465624.html) |
+| Flavio Copes on Jev | Introduction to Jev and a discussion of how it is used. | [文章](https://flaviocopes.com/jev/) |
+| Agentjournal: model judge or feature extraction? | Compares asking for a direct judgment with collecting several scores. | [文章](https://agentjournal.dev/blog/llm-judge-vs-feature-extraction/) |
 | Hacker News launch thread | 1,800-point thread debating whether typed decisions replace LLM calls for classification, routing, and scoring. | [文章](https://news.ycombinator.com/item?id=49717558) |
 | AINews: Jev, a System One Model that only decides | Latent Space's launch-day roundup: over 100x faster and 200x cheaper than small frontier LLMs. | [文章](https://www.latent.space/p/ainews-jev-a-system-one-model-that) |
 | TypeSafe AI debuts model for machines that plays Doom | The Register on the launch, the Doom demo, and the $40M seed round. | [文章](https://www.theregister.com/ai-and-ml/2026/09/16/typesafe-ai-debuts-model-for-machines-that-plays-doom/5296711) |
