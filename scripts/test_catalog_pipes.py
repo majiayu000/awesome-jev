@@ -8,7 +8,7 @@ from shutil import copyfile
 
 
 class CatalogPipesTests(unittest.TestCase):
-    def build(self, row, separator="| --- | --- | --- |", header="| 项目或资源 | 说明 | 链接 |", *, check=False):
+    def build(self, row, separator="| --- | --- | --- |", header="| 项目或资源 | 说明 | 链接 |", *, check=False, translations=""):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             (root / "scripts").mkdir()
@@ -16,7 +16,7 @@ class CatalogPipesTests(unittest.TestCase):
             script = root / "scripts/build_site.py"
             for name in (script.name, "markdown_destination.py"):
                 copyfile(Path(__file__).with_name(name), script.with_name(name))
-            (root / "README_zh.md").write_text("", encoding="utf-8")
+            (root / "README_zh.md").write_text(translations, encoding="utf-8")
             (root / "llms.txt").write_text("", encoding="utf-8")
             (root / "catalog/FULL.md").write_text(
                 '<a id="official"></a>\n\n'
@@ -48,6 +48,31 @@ class CatalogPipesTests(unittest.TestCase):
                 self.assertIn('<a href="https://example.org/jev">Jev | Glossary</a>', content)
                 self.assertIn("<p>文档 | CLI options A | B</p>", content)
                 self.assertIn('<a href="https://example.org/jev">Guide | docs</a>', content)
+
+    def test_inline_code_in_both_resource_descriptions(self):
+        result, pages = self.build(
+            "| Router | Use `router/<route>` or `` a`b `` & keep <aside> as text. |"
+            " [Project](https://example.org/router) |",
+            translations="- [Router](https://example.org/router) - 选择 `router/auto` 或 `a&b`。\n",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(pages), {"index.html", "official.html"})
+        for name, content in pages.items():
+            with self.subTest(page=name):
+                self.assertIn("<p>Use <code>router/&lt;route&gt;</code> or <code>a`b</code>"
+                              " &amp; keep &lt;aside&gt; as text.</p>", content)
+                self.assertIn('<p class="resource-zh" lang="zh-CN">选择 '
+                              '<code>router/auto</code> 或 <code>a&amp;b</code>。</p>', content)
+
+    def test_literal_backticks_survive_next_to_real_code(self):
+        result, pages = self.build(
+            r"| Router | Literal \`tick and `code` then ``unclosed. Keep \\\\host. |"
+            " [Project](https://example.org/router) |"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name, content in pages.items():
+            self.assertIn("<p>Literal `tick and <code>code</code> then ``unclosed. Keep \\\\\\\\host.</p>",
+                          content, name)
 
     def test_compact_row_survives_alongside_padded_row(self):
         result, pages = self.build(
