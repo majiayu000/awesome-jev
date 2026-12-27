@@ -151,10 +151,18 @@ for path in files:
             if unquote(parsed.fragment) not in anchors(target):
                 errors.append(f"{path.relative_to(ROOT)}: missing anchor {link}")
 
-english, chinese = [
-    {url for url in links(ROOT / name) if url.startswith("https://")}
-    for name in ("README.md", "README_zh.md")
-]
+
+def external_web_links(path):
+    targets = set()
+    for url in links(path):
+        scheme, separator, destination = url.partition("://")
+        if separator and scheme.lower() in ("http", "https"):
+            # URI schemes are case-insensitive; keep the actual destination intact.
+            targets.add(scheme.lower() + separator + destination)
+    return targets
+
+
+english, chinese = (external_web_links(ROOT / name) for name in ("README.md", "README_zh.md"))
 for url in sorted(english ^ chinese):
     errors.append(f"README language mismatch: {url}")
 
