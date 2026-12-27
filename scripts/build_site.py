@@ -162,6 +162,38 @@ DESCRIPTION_BLOCK = re.compile(
 )
 
 
+DESCRIPTION_TOKEN = re.compile(r"\\+(?=`)|`+")
+
+
+def description_html(text):
+    """Render inline code; keep the rest of a catalog summary as plain text."""
+    parts = []
+    pos = 0
+    while token := DESCRIPTION_TOKEN.search(text, pos):
+        parts.append(html.escape(text[pos:token.start()]))
+        pos = token.end()
+        if token[0].startswith('\\'):
+            parts.append('\\' * (len(token[0]) // 2))
+            if len(token[0]) % 2:
+                parts.append('`')  # Escapes the first backtick, not the entire run.
+                pos += 1
+            continue
+        # Inside a code span, backslashes are literal and only an equally
+        # long run closes it. An unmatched opener is ordinary text.
+        closer = next((run for run in BACKTICKS.finditer(text, pos)
+                       if run[0] == token[0]), None)
+        if closer is None:
+            parts.append(token[0])
+            continue
+        code = text[pos:closer.start()]
+        if code.startswith(' ') and code.endswith(' ') and code.strip(' '):
+            code = code[1:-1]
+        parts.append(f'<code>{html.escape(code)}</code>')
+        pos = closer.end()
+    parts.append(html.escape(text[pos:]))
+    return ''.join(parts)
+
+
 def chinese_descriptions(readme):
     descriptions = {}
     active = None
@@ -270,9 +302,9 @@ def build():
                 resource_host(url)
             # Secondary links can be shared documentation or an upstream project.
             translated = chinese.get(translation_key(primary), '')
-            translation_html = f'<p class="resource-zh" lang="zh-CN">{html.escape(translated)}</p>' if translated and translated != description else ''
+            translation_html = f'<p class="resource-zh" lang="zh-CN">{description_html(translated)}</p>' if translated and translated != description else ''
             link_html = ' · '.join(f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>' for label, url in links)
-            card = f'<article class="card" data-category="{html.escape(category_id, quote=True)}"><div class="resource-body"><div class="resource-heading"><span class="resource-initial" aria-hidden="true">{html.escape(name[:1].upper())}</span><span class="category">{html.escape(category)}</span></div><h3><a href="{html.escape(primary, quote=True)}">{html.escape(name)}</a></h3>{translation_html}<p>{html.escape(description)}</p></div><div class="resource-footer"><span class="resource-domain">{html.escape(domain)}</span><div class="resource-links">{link_html}</div></div></article>'
+            card = f'<article class="card" data-category="{html.escape(category_id, quote=True)}"><div class="resource-body"><div class="resource-heading"><span class="resource-initial" aria-hidden="true">{html.escape(name[:1].upper())}</span><span class="category">{html.escape(category)}</span></div><h3><a href="{html.escape(primary, quote=True)}">{html.escape(name)}</a></h3>{translation_html}<p>{description_html(description)}</p></div><div class="resource-footer"><span class="resource-domain">{html.escape(domain)}</span><div class="resource-links">{link_html}</div></div></article>'
             cards.append((category_id, card))
     if not cards:
         raise ValueError('The catalog is empty')
