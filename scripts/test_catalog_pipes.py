@@ -101,6 +101,31 @@ class CatalogPipesTests(unittest.TestCase):
                     self.assertIn(row, result.stderr)
                     self.assertFalse(pages)
 
+    def test_duplicate_primary_resource_is_rejected_across_categories(self):
+        url = "https://example.org/guide"
+        rows = (f"| First | One entry. | [Guide]({url}) |\n"
+                '\n<a id="apps"></a>\n## Apps\n'
+                f"| Second | Another entry. | [Project]({url}) |")
+        for check in (False, True):
+            with self.subTest(check=check):
+                result, pages = self.build(rows, check=check)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"Duplicate primary resource URL: {url}", result.stderr)
+                self.assertIn("First (official)", result.stderr)
+                self.assertIn("Second (apps)", result.stderr)
+                self.assertFalse(pages)
+
+    def test_unique_primary_urls_can_share_secondary_references(self):
+        shared = "https://example.org/manual"
+        rows = (f"| First | Guide. | [Guide]({shared}) |\n"
+                f"| Second | Plugin. | [Plugin](https://example.org/A) · [Guide]({shared}) |\n"
+                f"| Third | Other plugin. | [Plugin](https://example.org/a) · [Guide]({shared}) |")
+        result, pages = self.build(rows)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for content in pages.values():
+            self.assertEqual(content.count('<article class="card"'), 3)
+            self.assertEqual(content.count(f'<a href="{shared}">Guide</a>'), 3)
+
     def test_unescaped_extra_column_is_still_rejected(self):
         result, pages = self.build(r"| Jev | Glossary | A fourth field | [Guide](https://example.org/jev) |")
         self.assertNotEqual(result.returncode, 0)
