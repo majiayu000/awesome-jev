@@ -34,7 +34,8 @@
 | Cookbooks | Reproducible recipes: parallel questions, reranking, guardrails, citation checks, extraction, hierarchical classification. | [网站](https://docs.typesafe.ai/cookbooks/parallel_questions) |
 | Smart home demo | Official interactive demo of speculative fan-out: many questions in one call, code keeps the relevant answers. | [网站](https://docs.typesafe.ai/demos/smart-home) |
 | Workflow evals | Published eval methodology and per-model results for System One workflows. | [网站](https://evals.typesafe.ai) · [网站](https://evals.typesafe.ai/) |
-| Jev 1.13 jaggedness | Known failure modes of the current public model, documented by TypeSafe. | [网站](https://docs.typesafe.ai/model-jaggedness/jev-1.13) |
+| Jev 1.16 release | TypeSafe names its native LTS model `jev-1.16.0`. The OpenRouter model ID is `typesafe/jev-1.16`. | [TypeSafe 公告](https://typesafe.ai/blog/jev-1-16) · [OpenRouter 模型页](https://openrouter.ai/typesafe/jev-1.16) |
+| Jev 1.13 jaggedness | TypeSafe’s documented limitations for Jev 1.13. This report does not evaluate later releases. | [网站](https://docs.typesafe.ai/model-jaggedness/jev-1.13) |
 | Introducing System One Models and Jev | Launch post: architecture, RLCD training, pricing, Doom and Wikiracing demos, FAQ. | [网站](https://typesafe.ai/blog/introducing-system-one-models-and-jev) |
 | Manifesto | The case for machine-native intelligence built for software, not conversation. | [网站](https://typesafe.ai/manifesto) |
 | Discord | Official TypeSafe server. Builder demos live in the Show and Tell channel. | [网站](https://discord.gg/typesafe) |

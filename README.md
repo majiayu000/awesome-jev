@@ -38,6 +38,7 @@ A community-maintained list, unaffiliated with TypeSafe. Inclusion is a reading 
 Jev returns choices, scores, and condition judgments for software to act on. A valid output format does not guarantee a correct judgment.
 
 - [Documentation](https://docs.typesafe.ai/) - API reference, quick start, and examples.
+- [Jev 1.16 release](https://typesafe.ai/blog/jev-1-16) - TypeSafe’s native LTS model ID is `jev-1.16.0`; OpenRouter uses `typesafe/jev-1.16`.
 - [Model limitations](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md) - Known limitations documented for Jev 1.13.
 - [Launch article](https://typesafe.ai/blog/introducing-system-one-models-and-jev) - TypeSafe’s introduction to Jev and its intended uses.
 - [Playground](https://console.typesafe.ai/) - TypeSafe console for trying the API.
