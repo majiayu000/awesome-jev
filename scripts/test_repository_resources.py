@@ -33,6 +33,24 @@ class RepositoryResourceTests(unittest.TestCase):
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_at_least_one_source_is_an_absolute_web_url(self):
+        for path in self.files:
+            for candidate in ('pending', 'owner/repo', '//example.org/item', 'https://',
+                              'ftp://example.org/file', 'https://[broken', 'https://exa mple.org',
+                              'https://example.org:bad', 'https://example.org:65536'):
+                with self.subTest(file=path.parent.name, candidate=candidate):
+                    path.write_text(json.dumps([{'name': 'Item', 'site_url': candidate}]), encoding='utf-8')
+                    result = self.check()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f'{path.relative_to(self.script.parent.parent)}: entry 1', result.stderr)
+                    self.assertNotIn('Traceback', result.stderr)
+            path.write_text(json.dumps([{'name': 'Item', 'repo_url': 'pending',
+                                         'post_url': 'HTTP://example.org:8080/article?id=1#demo'}]),
+                            encoding='utf-8')
+            result = self.check()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            path.write_text(json.dumps(self.valid), encoding='utf-8')
+
     def test_resource_lists_reject_non_json_numeric_tokens(self):
         template = '[{"name":"Sample","site_url":"https://example.org","meta":{"score":%s}}]'
         for path in self.files:
