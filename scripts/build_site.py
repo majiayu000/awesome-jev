@@ -176,6 +176,7 @@ def unexpected_category_pages(paths, docs, outputs):
 
 def build():
     cards, categories = [], {}
+    primary_sources = {}
     # Reuse maintained Chinese descriptions instead of a second translation database.
     chinese = chinese_descriptions((ROOT / 'README_zh.md').read_text(encoding='utf-8'))
     pending_id = category_id = category = ''
@@ -209,14 +210,20 @@ def build():
             links = list(catalog_links(raw_links))
             if not links:
                 raise ValueError(f'Missing resource link: {name}')
-            domain = resource_host(links[0][1])
+            primary = links[0][1]
+            domain = resource_host(primary)
+            source = f'{name} ({category_id})'
+            if primary in primary_sources:
+                raise ValueError(f'Duplicate primary resource URL: {primary}: '
+                                 f'{primary_sources[primary]} and {source}')
+            primary_sources[primary] = source
             for _, url in links[1:]:
                 resource_host(url)
             # Secondary links can be shared documentation or an upstream project.
-            translated = chinese.get(translation_key(links[0][1]), '')
+            translated = chinese.get(translation_key(primary), '')
             translation_html = f'<p class="resource-zh" lang="zh-CN">{html.escape(translated)}</p>' if translated and translated != description else ''
             link_html = ' · '.join(f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>' for label, url in links)
-            card = f'<article class="card" data-category="{html.escape(category_id, quote=True)}"><div class="resource-body"><div class="resource-heading"><span class="resource-initial" aria-hidden="true">{html.escape(name[:1].upper())}</span><span class="category">{html.escape(category)}</span></div><h3><a href="{html.escape(links[0][1], quote=True)}">{html.escape(name)}</a></h3>{translation_html}<p>{html.escape(description)}</p></div><div class="resource-footer"><span class="resource-domain">{html.escape(domain)}</span><div class="resource-links">{link_html}</div></div></article>'
+            card = f'<article class="card" data-category="{html.escape(category_id, quote=True)}"><div class="resource-body"><div class="resource-heading"><span class="resource-initial" aria-hidden="true">{html.escape(name[:1].upper())}</span><span class="category">{html.escape(category)}</span></div><h3><a href="{html.escape(primary, quote=True)}">{html.escape(name)}</a></h3>{translation_html}<p>{html.escape(description)}</p></div><div class="resource-footer"><span class="resource-domain">{html.escape(domain)}</span><div class="resource-links">{link_html}</div></div></article>'
             cards.append((category_id, card))
     if not cards:
         raise ValueError('The catalog is empty')
