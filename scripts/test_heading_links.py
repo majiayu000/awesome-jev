@@ -59,3 +59,28 @@ class HeadingLinkTests(unittest.TestCase):
         result = self.check(markup, links + ' [absent](README_zh.md#setup-2)')
         self.assertEqual(result.stderr.strip(), 'README.md: missing anchor README_zh.md#setup-2')
         self.assertNotEqual(result.returncode, 0)
+
+    def test_documented_named_anchors_and_element_ids_are_fragment_targets(self):
+        markup = ("Before <a NAME='setup'></a> after.\n"
+                  "<span title='example > here' ID = \"步骤\"></span>\n"
+                  "<a id='one' name='two'></a> <a name='solo'></a>\n## Setup\n")
+        links = ' '.join(f'[jump](README_zh.md#{target})'
+                         for target in ('setup', '步骤', 'one', 'two', 'solo'))
+        result = self.check(markup, links)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        missing = self.check(markup, '[absent](README_zh.md#setup-1)')
+        self.assertEqual(missing.stderr.strip(), 'README.md: missing anchor README_zh.md#setup-1')
+
+    def test_only_real_fragment_attributes_supply_targets(self):
+        markup = ("<span data-id='data-only' name='non-anchor'></span>\n"
+                  "<a title=\"id='inside-title'\">sample</a>\n"
+                  "Literal id='prose' and `<a name='sample'></a>`.\n"
+                  "A ``sample\n<a name='continued'></a>`` spans two lines.\n"
+                  "Inline <!-- <a id='comment'></a> --> comment.\n"
+                  r"\<a id='escaped'></a>")
+        names = ('data-only', 'non-anchor', 'inside-title', 'prose', 'sample', 'continued', 'comment', 'escaped')
+        links = ' '.join(f'[jump](README_zh.md#{name})' for name in names)
+        result = self.check(markup, links)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()),
+                         {f'README.md: missing anchor README_zh.md#{name}' for name in names})
