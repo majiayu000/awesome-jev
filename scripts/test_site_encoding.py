@@ -15,7 +15,8 @@ class SiteEncodingTests(unittest.TestCase):
             (root / "scripts").mkdir()
             (root / "catalog").mkdir()
             script = root / "scripts/build_site.py"
-            shutil.copyfile(Path(__file__).with_name("build_site.py"), script)
+            for name in (script.name, "markdown_destination.py"):
+                shutil.copyfile(Path(__file__).with_name(name), script.with_name(name))
             url = "https://example.org/guide"
             (root / "README_zh.md").write_text(
                 f"- [Guide]({url}) - 中文说明\n", encoding="utf-8"

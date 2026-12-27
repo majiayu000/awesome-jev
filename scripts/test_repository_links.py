@@ -13,7 +13,8 @@ class RepositoryLinkTests(unittest.TestCase):
             root = Path(temp)
             script = root / 'scripts/check_repository.py'
             script.parent.mkdir()
-            shutil.copyfile(Path(__file__).with_name(script.name), script)
+            for name in (script.name, "markdown_destination.py"):
+                shutil.copyfile(Path(__file__).with_name(name), script.with_name(name))
             for name in ('catalog/entries.json', 'docs/data/entries.json'):
                 path = root / name
                 path.parent.mkdir(parents=True)
@@ -217,3 +218,33 @@ class RepositoryLinkTests(unittest.TestCase):
         escaped = r'https://example.org/guide\_v2?lang=zh\&mode=read'
         result = self.check(f'[Guide]({escaped})', {'README_zh.md': f'[手册]({url})'})
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_entities_resolve_before_local_paths_and_fragments_are_checked(self):
+        files = {'guides/setup notes.md': '# Install', 'raw&copy;.md': '# Literal'}
+        text = ('[setup](<guides/setup&#32;notes&#46;md&#35;install>) '
+                r'[literal](raw\&copy;.md)')
+        good = self.check(text, files)
+        self.assertEqual(good.returncode, 0, good.stderr)
+
+    def test_encoded_dot_cannot_validate_an_unrelated_local_file(self):
+        # The encoded dot used to be misread as a fragment on "missing&".
+        # That unrelated file must not make the link appear to pass.
+        bad = self.check('[bad](missing&#x2e;md) [bad anchor](<guides/setup&#32;notes.md#absent>)',
+                         {'guides/setup notes.md': '# Install', 'missing&': 'unrelated'})
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertEqual(set(bad.stderr.splitlines()), {
+            'README.md: missing target missing.md',
+            'README.md: missing anchor guides/setup notes.md#absent',
+        })
+
+    def test_parity_compares_rendered_external_destinations(self):
+        english = '[guide](https://example.org/?lang=en&amp;page=2)'
+        chinese = '[指南](<https://example.org/?lang=en&page=2>)'
+        same = self.check(english, {'README_zh.md': chinese})
+        self.assertEqual(same.returncode, 0, same.stderr)
+        different = self.check(english, {'README_zh.md': chinese.replace('page=2', 'page=3')})
+        self.assertNotEqual(different.returncode, 0)
+        self.assertEqual(set(different.stderr.splitlines()), {
+            'README language mismatch: https://example.org/?lang=en&page=2',
+            'README language mismatch: https://example.org/?lang=en&page=3',
+        })

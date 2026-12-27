@@ -14,7 +14,8 @@ class CatalogURLTests(unittest.TestCase):
             (root / "scripts").mkdir()
             (root / "catalog").mkdir()
             script = root / "scripts/build_site.py"
-            copyfile(Path(__file__).with_name("build_site.py"), script)
+            for name in (script.name, "markdown_destination.py"):
+                copyfile(Path(__file__).with_name(name), script.with_name(name))
             (root / "README_zh.md").write_text(translations, encoding="utf-8")
             (root / "llms.txt").write_text("", encoding="utf-8")
             (root / "catalog/FULL.md").write_text(

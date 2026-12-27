@@ -13,7 +13,8 @@ class HeadingLinkTests(unittest.TestCase):
             root = Path(work)
             script = root / "scripts/check_repository.py"
             script.parent.mkdir()
-            shutil.copyfile(Path(__file__).with_name(script.name), script)
+            for name in (script.name, "markdown_destination.py"):
+                shutil.copyfile(Path(__file__).with_name(name), script.with_name(name))
             for name in ("catalog/entries.json", "docs/data/entries.json"):
                 path = root / name
                 path.parent.mkdir(parents=True)

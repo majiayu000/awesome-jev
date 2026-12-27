@@ -13,7 +13,8 @@ class CatalogFenceTests(unittest.TestCase):
             root = Path(work)
             script = root / 'scripts/build_site.py'
             script.parent.mkdir()
-            shutil.copyfile(Path(__file__).with_name(script.name), script)
+            for name in (script.name, "markdown_destination.py"):
+                shutil.copyfile(Path(__file__).with_name(name), script.with_name(name))
             (root / 'catalog').mkdir()
             (root / 'catalog/FULL.md').write_text(catalog, encoding='utf-8')
             (root / 'README_zh.md').write_text(readme, encoding='utf-8')
