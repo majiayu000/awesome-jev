@@ -160,6 +160,30 @@ class RoutingTests(unittest.TestCase):
         self.answer["choice"] = "technical"
         self.assertEqual(demo.propose_queue(self.response, 0.65)["reason"], "invalid_response")
 
+    def test_live_cli_checks_choice_confidence_against_the_distribution(self):
+        cases = (
+            # No clear winner, but the reported confidence would bypass the threshold.
+            ((0.34, 0.33, 0.33), 0.99, 2, "invalid_response"),
+            # A contradictory low confidence is a bad response, not normal abstention.
+            ((0.90, 0.05, 0.05), 0.10, 2, "invalid_response"),
+            # Rounded values from the published three-option example remain usable.
+            ((0.67, 0.20, 0.13), 0.50, 0, "proposed_only_not_executed"),
+            ((0.40, 0.30, 0.30), 0.10, 0, "below_example_threshold"),
+        )
+        for distribution, confidence, status, reason in cases:
+            with self.subTest(distribution=distribution, confidence=confidence):
+                self.answer.update(probabilities=dict(zip(demo.OPTIONS, distribution)), confidence=confidence)
+                wire = json.dumps(self.response).encode("utf-8")
+                with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                        patch.object(demo.request, "build_opener") as opener, \
+                        redirect_stdout(io.StringIO()) as output:
+                    opener.return_value.open.return_value.__enter__.return_value.read.return_value = wire
+                    self.assertEqual(demo.main(["--live", "--threshold", "0.5"]), status)
+                    opener.return_value.open.assert_called_once()
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["proposal"]["reason"], reason)
+                self.assertEqual(report["answers"], None if status else self.response["answers"])
+
     def test_wrong_answer_type_abstains(self):
         self.answer["type"] = "noul"
         self.assertEqual(demo.propose_queue(self.response, 0.65)["reason"], "invalid_response")

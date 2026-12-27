@@ -95,6 +95,12 @@ def propose_queue(response: Any, threshold: float) -> dict[str, str]:
         return fallback
     if probabilities[choice] < max(probabilities.values()):
         return fallback
+    # Choice confidence is the top probability rescaled from uniform to certain.
+    # Allow a percentage point of rounding in the probability comparison.
+    baseline = 1 / len(probabilities)
+    implied_top = baseline + (1 - baseline) * confidence
+    if not math.isclose(probabilities[choice], implied_top, rel_tol=0, abs_tol=0.01):
+        return fallback
     if choice == "other":
         return {"queue": "human_review", "reason": "outside_supported_categories"}
     if confidence < threshold:
