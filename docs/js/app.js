@@ -52,6 +52,17 @@
     return ++shareVersion;
   }
 
+  let currentMatches = [];
+  let printing = false;
+  function showResources() {
+    const start = (page - 1) * pageSize;
+    const shown = new Set(printing ? currentMatches : currentMatches.slice(start, start + pageSize));
+    for (const entry of entries) entry.card.hidden = !shown.has(entry);
+  }
+  // Print the full filtered set; closing or canceling preview restores the screen page.
+  window.addEventListener("beforeprint", () => { printing = true; showResources(); });
+  window.addEventListener("afterprint", () => { printing = false; showResources(); });
+
   function render(mode = "replace") {
     const terms = normalize(query.value.trim()).split(/\s+/u).filter(Boolean);
     const matches = entries.filter(({ card, text }) =>
@@ -59,8 +70,8 @@
     );
     const pages = Math.max(1, Math.ceil(matches.length / pageSize));
     page = Math.min(page, pages);
-    const shown = new Set(matches.slice((page - 1) * pageSize, page * pageSize));
-    for (const entry of entries) entry.card.hidden = !shown.has(entry);
+    currentMatches = matches;
+    showResources();
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.category === category.value));
     for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.view === grid.dataset.view));
     if (heroQuery) heroQuery.value = query.value;
