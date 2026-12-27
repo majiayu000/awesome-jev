@@ -47,7 +47,14 @@ class CatalogPipesTests(unittest.TestCase):
             with self.subTest(page=name):
                 self.assertIn('<a href="https://example.org/jev">Jev | Glossary</a>', content)
                 self.assertIn("<p>文档 | CLI options A | B</p>", content)
-                self.assertIn('<a href="https://example.org/jev">Guide | docs</a>', content)
+                self.assertIn('<a aria-label="Guide | docs：Jev | Glossary" href="https://example.org/jev">Guide | docs</a>', content)
+
+    def test_resource_link_names_escape_quotes_and_ampersands(self):
+        result, pages = self.build('| A & "B" | Fixture. | [Docs & tips](https://example.org/A) |')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for page, content in pages.items():
+            self.assertIn('<a aria-label="Docs &amp; tips：A &amp; &quot;B&quot;" '
+                          'href="https://example.org/A">Docs &amp; tips</a>', content, page)
 
     def test_inline_code_in_both_resource_descriptions(self):
         result, pages = self.build(
@@ -149,7 +156,8 @@ class CatalogPipesTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for content in pages.values():
             self.assertEqual(content.count('<article class="card"'), 3)
-            self.assertEqual(content.count(f'<a href="{shared}">Guide</a>'), 3)
+            for resource in ('First', 'Second', 'Third'):
+                self.assertEqual(content.count(f'<a aria-label="Guide：{resource}" href="{shared}">Guide</a>'), 1)
 
     def test_unescaped_extra_column_is_still_rejected(self):
         result, pages = self.build(r"| Jev | Glossary | A fourth field | [Guide](https://example.org/jev) |")

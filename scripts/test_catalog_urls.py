@@ -71,7 +71,7 @@ class CatalogURLTests(unittest.TestCase):
         pages = self.build(f"[Project]({primary}) · [Guide]({manual})", "")
         for page, content in pages.items():
             self.assertIn(f'<h3><a href="{primary}">Handbook</a>', content, page)
-            self.assertIn(f'<a href="{manual}">Guide</a>', content, page)
+            self.assertIn(f'<a aria-label="Guide：Handbook" href="{manual}">Guide</a>', content, page)
 
     def test_linked_badge_uses_project_target_and_badge_alt_text(self):
         project = "https://example.org/project"
@@ -85,8 +85,8 @@ class CatalogURLTests(unittest.TestCase):
                 )
                 for page, content in pages.items():
                     self.assertIn(f'<h3><a href="{project}">Handbook</a>', content, page)
-                    self.assertIn(f'<a href="{project}">{expected}</a>', content, page)
-                    self.assertIn(f'<a href="{manual}">Manual</a>', content, page)
+                    self.assertIn(f'<a aria-label="{expected}：Handbook" href="{project}">{expected}</a>', content, page)
+                    self.assertIn(f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>', content, page)
                     self.assertIn('<p class="resource-zh" lang="zh-CN">项目说明</p>', content, page)
                     self.assertNotIn(badge, content, page)
 
@@ -98,14 +98,14 @@ class CatalogURLTests(unittest.TestCase):
         )
         for page, content in pages.items():
             self.assertIn(f'<h3><a href="{project}">Handbook</a>', content, page)
-            self.assertIn(f'<a href="{project}">Guide icon</a>', content, page)
+            self.assertIn(f'<a aria-label="Guide icon：Handbook" href="{project}">Guide icon</a>', content, page)
             self.assertNotIn(logo, content, page)
 
     def test_escaped_image_marker_leaves_an_ordinary_link(self):
         project = "https://example.org/project"
         pages = self.build(rf"\![Guide]({project})", "")
         for page, content in pages.items():
-            self.assertIn(f'<a href="{project}">Guide</a>', content, page)
+            self.assertIn(f'<a aria-label="Guide：Handbook" href="{project}">Guide</a>', content, page)
 
     def test_link_examples_in_code_spans_never_supply_card_targets(self):
         primary = "https://example.org/real-project"
@@ -120,7 +120,7 @@ class CatalogURLTests(unittest.TestCase):
                 for name, content in pages.items():
                     self.assertIn(f'<h3><a href="{primary}">Handbook</a>', content, name)
                     self.assertIn('<p class="resource-zh" lang="zh-CN">实际项目说明</p>', content, name)
-                    self.assertIn(f'<a href="{manual}">Manual</a>', content, name)
+                    self.assertIn(f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>', content, name)
                     self.assertNotIn(sample, content, name)
 
     def test_unmatched_and_escaped_backticks_leave_real_links_visible(self):
@@ -131,7 +131,7 @@ class CatalogURLTests(unittest.TestCase):
                 pages = self.build(f"{prefix} [Project]({primary}) {suffix} · [Manual]({manual})", "")
                 for name, content in pages.items():
                     self.assertIn(f'<h3><a href="{primary}">Handbook</a>', content, name)
-                    self.assertIn(f'<a href="{manual}">Manual</a>', content, name)
+                    self.assertIn(f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>', content, name)
 
     def test_secondary_reference_does_not_supply_the_resource_description(self):
         guide = "https://example.org/handbook"
@@ -143,7 +143,7 @@ class CatalogURLTests(unittest.TestCase):
         for name, content in pages.items():
             with self.subTest(page=name):
                 self.assertFalse("上游项目专属说明" in content, name)
-                self.assertIn(f'<a href="{upstream}">Upstream documentation</a>', content)
+                self.assertIn(f'<a aria-label="Upstream documentation：Handbook" href="{upstream}">Upstream documentation</a>', content)
 
     def test_translation_keeps_path_query_and_fragment_trailing_slashes(self):
         for prefix in ("https://example.org/guide", "https://example.org/?next=guide",
@@ -232,7 +232,7 @@ class CatalogURLTests(unittest.TestCase):
                 )
                 for name, content in pages.items():
                     self.assertTrue(f'<h3><a href="{primary}">Handbook</a>' in content, name)
-                    self.assertTrue(f'<a href="{manual}">Manual</a>' in content, name)
+                    self.assertTrue(f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>' in content, name)
                     self.assertTrue('<p class="resource-zh" lang="zh-CN">项目说明</p>' in content, name)
 
     def test_balanced_parentheses_and_url_suffix_survive(self):
@@ -247,9 +247,9 @@ class CatalogURLTests(unittest.TestCase):
             with self.subTest(page=name):
                 needle = f'<a href="{guide_href}">Handbook</a>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
-                needle = f'<a href="{guide_href}">Guide</a>'
+                needle = f'<a aria-label="Guide：Handbook" href="{guide_href}">Guide</a>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
-                needle = f'<a href="{manual}">Manual</a>'
+                needle = f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
                 needle = '<p class="resource-zh" lang="zh-CN">研究笔记</p>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
@@ -268,8 +268,8 @@ class CatalogURLTests(unittest.TestCase):
                 for name, content in pages.items():
                     with self.subTest(page=name):
                         self.assertTrue(f'<h3><a href="{guide}">Handbook</a>' in content, name)
-                        self.assertTrue(f'<a href="{guide}">Project</a>' in content, name)
-                        self.assertTrue(f'<a href="{manual}">Manual</a>' in content, name)
+                        self.assertTrue(f'<a aria-label="Project：Handbook" href="{guide}">Project</a>' in content, name)
+                        self.assertTrue(f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>' in content, name)
                         self.assertTrue('<p class="resource-zh" lang="zh-CN">使用说明</p>' in content, name)
                         self.assertFalse(noise in content, name)
 
@@ -285,8 +285,8 @@ class CatalogURLTests(unittest.TestCase):
             with self.subTest(page=name):
                 href = guide.replace("&", "&amp;")
                 self.assertIn(f'<h3><a href="{href}">Handbook</a>', content)
-                self.assertIn(f'<a href="{href}">Guide</a>', content)
-                self.assertIn(f'<a href="{manual}">Manual</a>', content)
+                self.assertIn(f'<a aria-label="Guide：Handbook" href="{href}">Guide</a>', content)
+                self.assertIn(f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>', content)
                 self.assertIn('<p class="resource-zh" lang="zh-CN">尖括号链接说明</p>', content)
                 self.assertNotIn(noise, content)
 
@@ -297,7 +297,7 @@ class CatalogURLTests(unittest.TestCase):
         for name, content in pages.items():
             with self.subTest(page=name):
                 self.assertIn(f'<h3><a href="{guide}">Handbook</a>', content)
-                self.assertIn(f'<a href="{manual}">Manual</a>', content)
+                self.assertIn(f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>', content)
 
     def test_entity_spelling_does_not_change_navigation_or_translation(self):
         raw = 'https://example.org/résumé?q=Jev&lang=zh'
@@ -309,8 +309,10 @@ class CatalogURLTests(unittest.TestCase):
                                    f'- [Project]({translated}) - 项目说明\n')
                 for page, content in pages.items():
                     href = raw.replace('&', '&amp;')
-                    for label in ('Handbook', 'Project', 'Other'):
-                        self.assertTrue(f'<a href="{href}">{label}</a>' in content, page)
+                    self.assertIn(f'<h3><a href="{href}">Handbook</a>', content, page)
+                    for label in ('Project', 'Other'):
+                        self.assertIn(f'<a aria-label="{label}：Handbook" href="{href}">{label}</a>',
+                                      content, page)
                     self.assertTrue('<p class="resource-zh" lang="zh-CN">项目说明</p>' in content, page)
 
     def test_literal_ampersands_and_entity_like_text_are_preserved(self):
@@ -337,7 +339,7 @@ class CatalogURLTests(unittest.TestCase):
             with self.subTest(page=name):
                 needle = f'<a href="{guide}">Handbook</a>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
-                needle = f'<a href="{manual}">Manual</a>'
+                needle = f'<a aria-label="Manual：Handbook" href="{manual}">Manual</a>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
                 needle = '<p class="resource-zh" lang="zh-CN">文档</p>'
                 self.assertTrue(needle in content, f'{name} missing {needle}')
@@ -357,7 +359,7 @@ class CatalogURLTests(unittest.TestCase):
                 )
                 href = url.replace('&', '&amp;')
                 for page, content in pages.items():
-                    self.assertIn(f'<a href="{href}">Guide</a>', content, page)
+                    self.assertIn(f'<a aria-label="Guide：Handbook" href="{href}">Guide</a>', content, page)
                     self.assertIn('<p class="resource-zh" lang="zh-CN">准确说明</p>', content, page)
 
 

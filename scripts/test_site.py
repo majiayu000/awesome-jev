@@ -16,6 +16,8 @@ class Page(HTMLParser):
         self.links, self.assets, self.ids, self.categories = [], [], set(), []
         self.category_labels = []
         self.card_links = set()
+        self.card_anchors = []
+        self.anchor_text = None
         self.in_card = False
         self.canonical, self.h1 = None, 0
         self.feed(content)
@@ -30,6 +32,8 @@ class Page(HTMLParser):
             self.links.append(attrs.get('href', ''))
             if self.in_card:
                 self.card_links.add(build_site.translation_key(attrs['href']))
+                self.anchor_text = []
+                self.card_anchors[-1].append((attrs, self.anchor_text))
         if tag == 'script' or tag == 'img':
             self.assets.append(attrs.get('src', ''))
         if tag == 'link' and attrs.get('rel') == 'stylesheet':
@@ -41,8 +45,15 @@ class Page(HTMLParser):
         if tag == 'article' and attrs.get('class') == 'card':
             self.categories.append(attrs['data-category'])
             self.in_card = True
+            self.card_anchors.append([])
+
+    def handle_data(self, text):
+        if self.anchor_text is not None:
+            self.anchor_text.append(text)
 
     def handle_endtag(self, tag):
+        if tag == 'a':
+            self.anchor_text = None
         if tag == 'article':
             self.in_card = False
 
@@ -82,6 +93,23 @@ class SiteTests(unittest.TestCase):
         for scope, links in [('directory', self.pages['index.html'].card_links), ('category pages', category_links)]:
             with self.subTest(scope=scope):
                 self.assertEqual(sorted(picks - links), [], 'Missing curated URLs from catalog cards')
+
+    def test_resource_links_make_sense_in_a_list_of_links(self):
+        # The heading names the resource. Every footer link should carry that
+        # context when read on its own and retain its visible label for voice input.
+        for page_name, page in self.pages.items():
+            targets = {}
+            for heading, *footers in page.card_anchors:
+                resource = ''.join(heading[1])
+                self.assertTrue(footers, resource)
+                for attrs, chunks in footers:
+                    label = ''.join(chunks)
+                    name = attrs.get('aria-label', label)
+                    self.assertTrue(name.startswith(label), (page_name, name, label))
+                    self.assertIn(resource, name, (page_name, name, resource))
+                    target = build_site.translation_key(attrs['href'])
+                    self.assertEqual(targets.setdefault(name, target), target,
+                                     (page_name, name, 'ambiguous link destination'))
 
     def test_category_picker_is_hidden_only_on_scoped_pages(self):
         for name, page in self.pages.items():

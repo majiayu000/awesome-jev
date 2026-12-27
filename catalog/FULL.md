@@ -727,7 +727,7 @@
 | LegalForecastBench | LegalForecast-MTD benchmark alpha and official evaluation workflows | [仓库](https://github.com/johnhughes3/LegalForecastBench) |
 | jev-lm | A word-level language model whose output layer is Jev: n-gram drafter, Noul chunk verification, bits-per-token eval | [仓库](https://github.com/y0usaf/jev-lm) |
 | jev-korean-benchmark | Reproducible early-access evaluation of Jev on Korean understanding and medical text, with runtime and cost evidence | [仓库](https://github.com/mahlernim/jev-korean-benchmark) · [网站](https://ahn-lab.org/jev-korean-benchmark/) |
-| jevfire | JEV-inspired parallel decisions for CUDA LLMs. One context, many decisions. vLLM API, game-agent examples, and reproducible benchmarks. | [仓库](https://github.com/kikoncuo/jevfire) · [网站](https://kikoncuo.github.io/jevfire/) · [网站](https://kikoncuo.github.io/jevfire/learn.html) |
+| jevfire | JEV-inspired parallel decisions for CUDA LLMs. One context, many decisions. vLLM API, game-agent examples, and reproducible benchmarks. | [仓库](https://github.com/kikoncuo/jevfire) · [项目首页](https://kikoncuo.github.io/jevfire/) · [学习页面](https://kikoncuo.github.io/jevfire/learn.html) |
 | openjev (zhihz) | Local bilingual probability decisions from context, questions, and candidate answers. Independent research preview inspired by TypeSafe Jev. | [仓库](https://github.com/zhihz/openjev) |
 | system-one-open | Open replica of TypeSafe's Jev: typed calibrated decisions in one forward pass, on Gemma 4 E2B / Gemma 3 270M (Modal) | [仓库](https://github.com/mithalouni/system-one-open) |
 | jev-behavior-study | Independent Jev 1.13.0 behavior study: report, controlled prompt experiments, raw results, and offline verification. | [仓库](https://github.com/RINNECODER/jev-behavior-study) |
