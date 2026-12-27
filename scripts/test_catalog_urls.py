@@ -156,6 +156,38 @@ class CatalogURLTests(unittest.TestCase):
                     self.assertIn(f'<h3><a href="{catalog_url}">Handbook</a>', content, name)
                     self.assertIn('<p class="resource-zh" lang="zh-CN">准确说明</p>', content, name)
 
+    def test_dns_host_case_does_not_hide_a_translation(self):
+        for primary, translated in (
+            ("https://DoCs.Example.Org/Guide?lang=ZH#Start",
+             "https://docs.example.org/Guide?lang=ZH#Start"),
+            ("http://example.org:8080/Guide", "http://EXAMPLE.ORG:8080/Guide"),
+        ):
+            with self.subTest(primary=primary):
+                pages = self.build(
+                    f"[Guide]({primary})",
+                    f"- [Guide]({translated}) - 中文指南\n",
+                )
+                for page, content in pages.items():
+                    self.assertTrue('<p class="resource-zh" lang="zh-CN">中文指南</p>' in content, page)
+                    self.assertTrue(f'<h3><a href="{primary}">Handbook</a>' in content, page)
+
+    def test_ipv6_zone_ids_remain_case_sensitive(self):
+        primary = "http://[fe80::1%25Eth0]/guide"
+        pages = self.build(f"[Guide]({primary})",
+                           "- [Other](http://[fe80::1%25eth0]/guide) - 其他资料\n")
+        for page, content in pages.items():
+            self.assertNotIn('class="resource-zh"', content, page)
+
+    def test_host_matching_keeps_port_query_and_fragment_distinctions(self):
+        primary = "https://EXAMPLE.ORG:8080/Guide?q=Ab#Top"
+        others = ("https://example.org:8081/Guide?q=Ab#Top",
+                  "https://example.org:8080/Guide?q=ab#Top",
+                  "https://example.org:8080/Guide?q=Ab#top")
+        pages = self.build(f"[Guide]({primary})",
+                           "".join(f"- [Other]({url}) - 其他资料\n" for url in others))
+        for page, content in pages.items():
+            self.assertNotIn('class="resource-zh"', content, page)
+
     def test_chinese_descriptions_keep_protocol_and_path_case_distinct(self):
         pages = self.build("[Guide](http://example.org/Guide)",
                            "- [TLS](https://example.org/Guide) - 协议不同\n"
