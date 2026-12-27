@@ -8,7 +8,7 @@ from shutil import copyfile
 
 
 class CatalogURLTests(unittest.TestCase):
-    def build(self, links, translations):
+    def build(self, links, translations, *, invalid_url=None):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             (root / "scripts").mkdir()
@@ -30,11 +30,33 @@ class CatalogURLTests(unittest.TestCase):
                 [sys.executable, "-X", "utf8", str(script)],
                 cwd=root, capture_output=True, text=True, encoding="utf-8", check=False,
             )
+            if invalid_url is not None:
+                self.assertNotEqual(result.returncode, 0, "invalid link was accepted")
+                self.assertIn(f"Invalid resource URL: {invalid_url}", result.stderr)
+                self.assertFalse((root / "docs/index.html").exists())
+                return
             self.assertEqual(result.returncode, 0, result.stderr)
             return {
                 name: (root / "docs" / name).read_text(encoding="utf-8")
                 for name in ("index.html", "categories/official.html")
             }
+
+    def test_invalid_authority_is_not_published_in_either_link_position(self):
+        for url in ("https://example.org:docs/guide", "https://example.org:65536/guide",
+                    "https://:8443/guide"):
+            good = "[Project](https://example.org/project)"
+            bad = f"[Guide]({url})"
+            for links in (f"{bad} · {good}", f"{good} · {bad}"):
+                with self.subTest(url=url, links=links):
+                    self.build(links, "", invalid_url=url)
+
+    def test_valid_custom_ports_remain_in_published_links(self):
+        primary = "https://example.org:8443/project"
+        manual = "http://[2001:db8::1]:8080/guide"
+        pages = self.build(f"[Project]({primary}) · [Guide]({manual})", "")
+        for page, content in pages.items():
+            self.assertIn(f'<h3><a href="{primary}">Handbook</a>', content, page)
+            self.assertIn(f'<a href="{manual}">Guide</a>', content, page)
 
     def test_linked_badge_uses_project_target_and_badge_alt_text(self):
         project = "https://example.org/project"
