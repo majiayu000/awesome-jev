@@ -120,6 +120,26 @@ class CatalogURLTests(unittest.TestCase):
                         self.assertIn('<p class="resource-zh" lang="zh-CN">准确说明</p>', content, name)
                         self.assertNotIn("其他资源说明", content, name)
 
+    def test_chinese_descriptions_accept_http_and_scheme_case_variants(self):
+        for catalog_url, readme_url in (
+            ("http://example.org/docs", "http://example.org/docs"),
+            ("https://example.org/Guide", "HTTPS://example.org/Guide"),
+            ("HtTp://example.org?lang=zh", "http://example.org/?lang=zh"),
+        ):
+            with self.subTest(catalog_url=catalog_url, readme_url=readme_url):
+                pages = self.build(f"[Guide]({catalog_url})",
+                                   f"- [项目]({readme_url}) - 准确说明\n")
+                for name, content in pages.items():
+                    self.assertIn(f'<h3><a href="{catalog_url}">Handbook</a>', content, name)
+                    self.assertIn('<p class="resource-zh" lang="zh-CN">准确说明</p>', content, name)
+
+    def test_chinese_descriptions_keep_protocol_and_path_case_distinct(self):
+        pages = self.build("[Guide](http://example.org/Guide)",
+                           "- [TLS](https://example.org/Guide) - 协议不同\n"
+                           "- [Lowercase](http://example.org/guide) - 路径不同\n")
+        for name, content in pages.items():
+            self.assertNotIn('class="resource-zh"', content, name)
+
     def test_bare_origin_and_root_path_still_share_a_translation(self):
         origin = "https://example.org"
         for suffix in ("", "?lang=zh", "#start"):
