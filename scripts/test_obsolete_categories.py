@@ -80,6 +80,8 @@ class ObsoleteCategoryTests(unittest.TestCase):
             '## Official\n' + official_row + self.agents,  # used to drop the first row
             self.official + '## Agents\n' + agents_row,  # used to reclassify it as official
             self.official + '<a id="agents"></a>\n' + agents_row,  # anchor but no title
+            self.official + '# Appendix\n' + agents_row,  # H1 ends the active category
+            self.official + '<a id="agents"></a>\n# Part Two\n## Notes\n' + agents_row,
         ):
             with self.subTest(catalog=broken):
                 self.catalog.write_text(broken, encoding='utf-8')
@@ -100,7 +102,7 @@ class ObsoleteCategoryTests(unittest.TestCase):
     def test_unanchored_intro_and_subheading_preserve_category_pages(self):
         source = ('## Directory\n| Term | Meaning |\n| --- | --- |\n| API | Interface |\n' +
                   self.official.replace('| Guide', '### Getting started\n| Guide') +
-                  '## More about the catalog\nIntroductory prose.\n' + self.agents)
+                  '## More about the catalog\nIntroductory prose.\n# Part Two\n' + self.agents)
         self.catalog.write_text(source, encoding='utf-8')
         result = self.run_builder()
         self.assertEqual(result.returncode, 0, result.stderr)

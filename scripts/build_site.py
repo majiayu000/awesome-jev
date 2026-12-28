@@ -332,6 +332,9 @@ def build():
     for line, fields in catalog_records((ROOT / 'catalog/FULL.md').read_text(encoding='utf-8')):
         if match := re.fullmatch(r'<a id="([^"]+)"></a>', line):
             pending_id, category_id = match[1], ''
+        elif re.fullmatch(r' {0,3}#(?:[ \t]+.*)?', line):
+            # A document-level heading ends any preceding category or pending anchor.
+            pending_id = category_id = ''
         elif match := re.fullmatch(r' {0,3}##(?:[ \t]+(.*))?', line):
             # Each level-two heading starts a fresh section. An ordinary prose
             # section is fine, but its rows must not inherit the previous page.
