@@ -34,13 +34,20 @@
     return url;
   }
 
+  function isPreviewHost(hostname) {
+    const host = hostname.toLowerCase().replace(/\.$/, "");
+    return host === "localhost" || host.endsWith(".localhost") ||
+      /^127\.\d+\.\d+\.\d+$/.test(host) || host === "[::1]";
+  }
+
   function shareURL() {
     let base = location.href;
-    if (location.protocol === "file:") {
-      // Local file paths cannot be opened by the recipient. Use the published catalog.
+    if (location.protocol === "file:" || isPreviewHost(location.hostname)) {
+      // Neither a file path nor a local preview server is reachable by the recipient.
       try {
         const canonical = new URL(document.querySelector('link[rel="canonical"]')?.href);
-        if (canonical.protocol !== "https:" || canonical.username || canonical.password) return null;
+        if (canonical.protocol !== "https:" || canonical.username || canonical.password ||
+            isPreviewHost(canonical.hostname)) return null;
         canonical.search = "";
         base = canonical;
       } catch {

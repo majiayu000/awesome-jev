@@ -421,3 +421,47 @@ test("search shortcut requires Control+/ and preserves other keyboard input", ()
   assert.equal(keydown(link, { ctrlKey: true }), true);
   assert.equal(active(), query, "explicit Control+/ focuses the catalog search");
 });
+
+test("documented HTTP preview shares the canonical page and the displayed filters", async () => {
+  const canonical = "https://majiayu000.github.io/awesome-jev/categories/official.html";
+  for (const host of ["localhost", "localhost.", "preview.localhost", "127.0.0.1", "127.0.0.2", "[::1]", "[0:0:0:0:0:0:0:1]"]) {
+    for (const fallback of [false, true]) {
+      const clipboard = deferredClipboard();
+      const address = `http://${host}:8080/categories/official.html?ref=preview&view=list#top`;
+      const { getElementById, click, location } = loadCatalog(clipboard, { address, canonical });
+      const query = getElementById("q");
+      query.value = "needle";
+      query.dispatchEvent(new Event("input"));
+      click("page-next");
+      click("share");
+      const expected = new URL(canonical);
+      expected.search = "q=needle&page=2&view=list";
+      expected.hash = "resources";
+      assert.equal(clipboard.calls[0].url, expected.href, host);
+      if (fallback) clipboard.calls[0].reject();
+      else clipboard.calls[0].resolve();
+      await new Promise(resolve => setImmediate(resolve));
+      const field = getElementById("share-url");
+      assert.equal(field.hidden, !fallback);
+      if (fallback) assert.equal(field.value, expected.href);
+      assert.equal(location.origin, new URL(address).origin, "preview history remains local");
+    }
+  }
+});
+
+test("preview rejects a local canonical and a public lookalike remains a mirror", () => {
+  for (const canonical of [null, "https://localhost:8080/", "https://[::1]/"]) {
+    const clipboard = deferredClipboard();
+    const { getElementById, click } = loadCatalog(clipboard, { address: "http://localhost:8080/", canonical });
+    click("share");
+    assert.equal(clipboard.calls.length, 0);
+    assert.equal(getElementById("share-url").hidden, true);
+    assert.equal(getElementById("share-status").textContent, "无法生成可分享的公开目录链接。");
+  }
+  for (const host of ["127.example.test", "localhost.example.test", "192.168.1.20", "[fd00::1]"]) {
+    const clipboard = deferredClipboard();
+    const { click } = loadCatalog(clipboard, { address: `https://${host}/catalog?ref=mirror`, canonical: null });
+    click("share");
+    assert.equal(clipboard.calls[0].url, `https://${host}/catalog?ref=mirror#resources`);
+  }
+});
