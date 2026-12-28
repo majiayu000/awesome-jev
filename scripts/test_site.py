@@ -181,6 +181,26 @@ class SiteTests(unittest.TestCase):
             if name != 'index.html':
                 self.assertIn(name, self.pages['index.html'].links)
 
+    def test_chinese_learning_links_land_at_chinese_sections(self):
+        home = self.pages['index.html']
+        for relative in ('examples/README.md', 'guides/start.md'):
+            with self.subTest(path=relative):
+                self.assertIn(build_site.REPO + relative + '#中文', home.links)
+                document = (build_site.ROOT / relative).read_text(encoding='utf-8')
+                self.assertIn('## 中文', document.splitlines())
+
+    def test_chinese_example_contains_the_offline_commands(self):
+        document = (build_site.ROOT / 'examples/README.md').read_text(encoding='utf-8')
+        sections = dict(line.split('\n', 1) for line in document.split('\n## ')[1:])
+        commands = """```bash
+python3 examples/ticket_routing.py
+python3 examples/ticket_routing.py --threshold 0.99
+python3 -m unittest discover -s examples -v
+```"""
+        for language in ('English', '中文'):
+            with self.subTest(language=language):
+                self.assertIn(commands, sections[language])
+
     def test_chinese_use_cases_are_in_static_html(self):
         home = self.outputs['index.html']
         self.assertIn('class="resource-zh" lang="zh-CN"', home)
