@@ -1,4 +1,5 @@
 """Offline checks for category discovery, preserved resources and page metadata."""
+import json
 import shutil
 import subprocess
 import unittest
@@ -73,6 +74,24 @@ class SiteTests(unittest.TestCase):
     def setUpClass(cls):
         cls.outputs = build_site.build()
         cls.pages = {name: Page(content) for name, content in cls.outputs.items() if name.endswith('.html')}
+
+    def test_official_113_limitations_report_keeps_both_reading_formats(self):
+        rows = json.loads(self.outputs['data/catalog.json'])['resources']
+        web = 'https://docs.typesafe.ai/model-jaggedness/jev-1.13'
+        formats = {web, web + '.md'}
+        matches = [r for r in rows if any(link['url'] in formats for link in r['links'])]
+        self.assertEqual(len(matches), 1, 'one limitations report, two reading formats')
+        row, = matches
+        self.assertEqual(row['category_id'], 'official')
+        self.assertEqual(formats & {link['url'] for link in row['links']}, formats)
+        self.assertIn('1.13', row['description'])
+        self.assertIn('1.13', row['description_zh'])
+
+    def test_catalog_rows_do_not_repeat_footer_destinations(self):
+        rows = json.loads(self.outputs['data/catalog.json'])['resources']
+        for row in rows:
+            destinations = [build_site.translation_key(link['url']) for link in row['links']]
+            self.assertEqual(len(set(destinations)), len(destinations), row['name'])
 
     def test_categories_preserve_every_resource_once(self):
         home = Counter(self.pages['index.html'].categories)
