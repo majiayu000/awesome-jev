@@ -93,7 +93,7 @@
     const requestedPage = Number(params.get("page"));
     page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
     grid.dataset.view = params.get("view") === "list" ? "list" : "grid";
-    render();
+    return render();
   }
   function filter(mode = "replace") { page = 1; render(mode); }
   function reset() { query.value = ""; category.value = ""; filter("push"); }
@@ -131,7 +131,11 @@
       shareStatus.textContent = "自动复制失败，请手动复制下方链接。";
     }
   });
-  window.addEventListener("popstate", restoreURL);
+  window.addEventListener("popstate", () => {
+    const oldCard = document.activeElement?.closest(".card");
+    const first = restoreURL();
+    if (oldCard?.hidden) (first?.querySelector("h3 a") || query).focus();
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
         !event.target.closest("input, textarea, select, [contenteditable]")) {
