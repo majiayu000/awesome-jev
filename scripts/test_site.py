@@ -165,14 +165,14 @@ class SiteTests(unittest.TestCase):
 
     def test_local_navigation_and_assets_resolve(self):
         root = (build_site.ROOT / 'docs').resolve()
-        for name, page in self.pages.items():
+        # Check raw file navigation too: no HTTP server supplies a directory index.
+        radar = Page((root / 'radar.html').read_text(encoding='utf-8'))
+        for name, page in {**self.pages, 'radar.html': radar}.items():
             for link in page.links + page.assets:
                 parsed = urlsplit(link)
                 if parsed.scheme or parsed.netloc:
                     continue
                 path = ((root / name).parent / unquote(parsed.path)).resolve() if parsed.path else root / name
-                if parsed.path.endswith('/'):
-                    path /= 'index.html'
                 relative = path.relative_to(root).as_posix()
                 self.assertTrue(relative in self.outputs or path.is_file(), (name, link))
                 if parsed.fragment and relative in self.pages:

@@ -424,8 +424,8 @@ def build():
         for attribute, value in [('name="description"', description), ('property="og:title"', title), ('property="og:description"', description), ('name="twitter:title"', title), ('name="twitter:description"', description)]:
             category_head = re.sub(f'(<meta {attribute} content=")[^"]*(")', lambda m: m[1] + html.escape(value, quote=True) + m[2], category_head)
         category_head = category_head.replace(f'rel="canonical" href="{SITE}"', f'rel="canonical" href="{canonical}"').replace(f'property="og:url" content="{SITE}"', f'property="og:url" content="{canonical}"')
-        category_head = category_head.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="./"', 'href="../"').replace('href="#featured"', 'href="../#featured"').replace('href="#learn"', 'href="../#learn"')
-        intro = f'<section class="category-intro shell"><a class="text-link" href="../#resources">← 返回完整目录</a><p class="eyebrow">EXPLORE JEV</p><h1>{html.escape(label)}</h1><p>{html.escape(description)}</p></section>'
+        category_head = category_head.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="index.html"', 'href="../index.html"').replace('href="#featured"', 'href="../index.html#featured"').replace('href="#learn"', 'href="../index.html#learn"')
+        intro = f'<section class="category-intro shell"><a class="text-link" href="../index.html#resources">← 返回完整目录</a><p class="eyebrow">EXPLORE JEV</p><h1>{html.escape(label)}</h1><p>{html.escape(description)}</p></section>'
         category_catalog = catalog.replace('找到你需要的下一步。', '浏览本分类资源。')
         # The page is already scoped. Keep the select for the shared script, outside the tab order.
         category_catalog = category_catalog.replace('class="mobile-category"', 'hidden')
@@ -466,7 +466,7 @@ TEMPLATE = '''<!doctype html>
 </head>
 <body>
 <a class="skip" href="#resources">跳至资源目录</a>
-<header class="site-header shell"><a class="brand" href="./" aria-label="Awesome Jev 首页"><span class="brand-mark" aria-hidden="true">j/</span><span>awesome jev<small>A COMMUNITY FIELD GUIDE</small></span></a><nav aria-label="主导航"><a href="#featured">精选</a><a href="#resources">目录</a><a href="#learn">入门</a><a href="https://github.com/majiayu000/awesome-jev/blob/main/README.md" lang="en">EN</a></nav><a class="github-link" href="https://github.com/majiayu000/awesome-jev">GitHub <span>↗</span></a></header>
+<header class="site-header shell"><a class="brand" href="index.html" aria-label="Awesome Jev 首页"><span class="brand-mark" aria-hidden="true">j/</span><span>awesome jev<small>A COMMUNITY FIELD GUIDE</small></span></a><nav aria-label="主导航"><a href="#featured">精选</a><a href="#resources">目录</a><a href="#learn">入门</a><a href="https://github.com/majiayu000/awesome-jev/blob/main/README.md" lang="en">EN</a></nav><a class="github-link" href="https://github.com/majiayu000/awesome-jev">GitHub <span>↗</span></a></header>
 <main>
 <section class="hero shell" aria-labelledby="hero-title">
 <div class="hero-copy"><p class="eyebrow"><span class="live-dot"></span> THE JEV EXPLORER</p><h1 id="hero-title">从一次判断，<br>到一个<span>项目。</span></h1><p class="hero-description">Jev 的开源项目、SDK、教程与评测。<br>发现一个思路，找到工具，开始动手。</p><form id="hero-search" class="hero-search" role="search" hidden><label class="sr-only" for="hero-q">搜索 Jev 项目与资源</label><span aria-hidden="true">⌕</span><input id="hero-q" type="search" placeholder="搜索工具、SDK 或使用场景…" autocomplete="off"><button type="submit" aria-label="搜索资源">→</button></form><div class="hero-actions"><a class="button primary" href="#resources">探索资源目录 <span>↗</span></a><a class="text-link" href="#learn">第一次了解 Jev？ <span>→</span></a></div><div class="hero-footnote"><span class="asterisk" aria-hidden="true">✳</span><p>围绕 TypeSafe System One 整理<br><span>社区维护 · 中英文入门</span></p></div></div>
