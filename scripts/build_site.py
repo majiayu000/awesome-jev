@@ -107,10 +107,64 @@ def prose_lines(markdown):
             yield line
 
 
+PARAGRAPH_BOUNDARY = re.compile(
+    r' {0,3}(?:#{1,6}(?:\s|$)|>|[-+*]\s|\d{1,9}[.)]\s|'
+    r'(?:-{3,}|={3,})\s*$|<(?:/|[a-zA-Z!]))|^(?: {4}|\t)')
+INLINE_TOKENS = re.compile(r'\\[^\w\s]|\x60+|<!--')
+TABLE_RULE = re.compile(r'\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$')
+
+
+def catalog_prose_lines(markdown):
+    """Exclude whole lines inside complete inline comments in catalog paragraphs."""
+    lines = list(prose_lines(markdown))
+    if '<!--' not in markdown:
+        yield from lines
+        return
+
+    def filtered(group):
+        block = '\n'.join(group)
+        if '<!--' not in block:
+            return group
+        pos = 0
+        hidden = set()
+        while token := INLINE_TOKENS.search(block, pos):
+            pos = token.end()
+            if token[0][0] == '\\':
+                continue
+            if token[0][0] == '\x60':
+                closer = next((run for run in BACKTICKS.finditer(block, pos)
+                               if run[0] == token[0]), None)
+                if closer:
+                    pos = closer.end()
+                continue
+            end = block.find('-->', pos)
+            if end == -1:
+                continue
+            before = block.count('\n', 0, token.start())
+            after = before + block.count('\n', token.start(), end)
+            # A GFM table cell is a separate inline parsing context.
+            # An opener inside a row must not hide a following resource row.
+            if '|' not in group[before]:
+                hidden.update(range(before + 1, after))
+            pos = end + 3
+        return [line if n not in hidden else '' for n, line in enumerate(group)]
+
+    group = []
+    for n, line in enumerate(lines):
+        starts_table = n + 1 < len(lines) and '|' in line and TABLE_RULE.fullmatch(lines[n + 1])
+        if not line.strip() or starts_table or PARAGRAPH_BOUNDARY.match(line):
+            yield from filtered(group)
+            group = []
+            yield line
+        else:
+            group.append(line)
+    yield from filtered(group)
+
+
 def catalog_records(markdown):
     """Yield source lines and resource fields; outer pipes are optional in a table."""
     after_header = in_table = False
-    for line in prose_lines(markdown):
+    for line in catalog_prose_lines(markdown):
         row = line.lstrip(' ')
         if ('|' not in row or len(line) - len(row) > 3 or row.startswith('\t')
                 or re.match(r'(?:#{1,6}(?:\s|$)|>|[-+*]\s|\d{1,9}[.)]\s)', row)):
