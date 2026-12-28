@@ -165,9 +165,11 @@
     const first = restoreURL();
     if (oldCard?.hidden) (first?.querySelector("h3 a") || query).focus();
   });
+  // Keep ordinary character keys available for reading and the browser's Quick Find.
   document.addEventListener("keydown", event => {
-    if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        !event.target.closest("input, textarea, select, [contenteditable]")) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (event.key === "/" && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       event.preventDefault(); query.focus();
     }
   });

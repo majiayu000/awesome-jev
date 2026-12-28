@@ -90,6 +90,14 @@ class SiteTests(unittest.TestCase):
         subprocess.run(["node", "--test", str(Path(__file__).with_name("test_pagination_focus.cjs"))],
                        check=True)
 
+    def test_search_shortcut_hint_and_aria_match_on_every_catalog_page(self):
+        for name in self.pages:
+            with self.subTest(name=name):
+                content = self.outputs[name]
+                self.assertIn('id="q" aria-describedby="search-help" aria-keyshortcuts="Control+/"', content)
+                self.assertIn('<kbd aria-hidden="true">Ctrl+/</kbd>', content)
+                self.assertNotIn('<kbd aria-hidden="true">/</kbd>', content)
+
     def test_curated_reading_picks_are_available_on_catalog_cards(self):
         # The maintained pick format is "- [name](URL) - description". Other
         # links (navigation, historical updates, citations) aren't directory picks.
