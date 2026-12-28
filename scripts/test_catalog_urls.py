@@ -70,6 +70,21 @@ class CatalogURLTests(unittest.TestCase):
                 with self.subTest(url=url, links=links):
                     self.build(links, "", invalid_url=url)
 
+    def test_host_spaces_are_rejected_without_rejecting_spaces_in_paths(self):
+        project = '[Project](https://example.org/project)'
+        for target, decoded in (
+                ('<https://ex ample.org/guide>', 'https://ex ample.org/guide'),
+                ('https://ex&#32;ample.org/guide', 'https://ex ample.org/guide'),
+                ('https://ex%20ample.org/guide', 'https://ex%20ample.org/guide')):
+            bad = f'[Guide]({target})'
+            for links in (f'{bad} · {project}', f'{project} · {bad}'):
+                with self.subTest(links=links):
+                    self.build(links, '', invalid_url=decoded)
+        for segment in ('a b', 'a%20b'):
+            url = f'https://example.org/{segment}'
+            for page in self.build(f'[Guide](<{url}>)', '').values():
+                self.assertIn(f'<h3><a href="{url}">Handbook</a>', page)
+
     def test_wrapped_chinese_description_stays_with_its_resource(self):
         project = "https://example.org/project"
         paragraph = (f"- [Project]({project}) - 工单建议只用于演示，\n"
