@@ -199,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         invalid_response = proposal["reason"] == "invalid_response"
         print_report({
             "mode": "live_api" if args.live else "demo_fixture_not_a_model_result",
+            "requested_model": payload["model"] if args.live else None,
             "threshold": args.threshold,
             "answers": None if invalid_response else response["answers"],
             "proposal": proposal,
