@@ -24,7 +24,15 @@ The request contains three independent questions about the same ticket: departme
 
 这个示例展示从输入、模型请求到队列建议的完整流程。只需要 Python 3.10+ 标准库，不需要安装依赖。程序不会真的移动工单、退款或执行模型生成的命令。
 
-在仓库根目录运行上方三条命令。第一条显示 `demo_fixture_not_a_model_result` 并建议 `billing`；第二条提高**演示阈值**后转为 `human_review`；第三条运行离线测试。
+在仓库根目录运行：
+
+```bash
+python3 examples/ticket_routing.py
+python3 examples/ticket_routing.py --threshold 0.99
+python3 -m unittest discover -s examples -v
+```
+
+第一条显示 `demo_fixture_not_a_model_result` 并建议 `billing`；第二条提高**演示阈值**后转为 `human_review`；第三条运行离线测试。
 
 演示数据给 billing 的概率是 0.90，三个选项对应的 Choice 置信度是 0.85。情绪 Score 是 0–2 量表上的 0.4，不是「有 40% 的概率烦躁」：0 级和 1 级的概率分别为 0.6 和 0.4，输出里的 legend 说明每一级的含义。
 
