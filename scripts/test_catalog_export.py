@@ -6,9 +6,46 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import build_site
 
 
 class CatalogExportTests(unittest.TestCase):
+    def test_bracketed_pick_labels_supply_translations_and_coverage(self):
+        # A resource name can contain literal brackets (nested or escaped).
+        # A subsequent link or an unnamed item is not a curated primary pick.
+        urls = {key: f"https://example.test/{key}"
+                for key in ("plain", "nested", "escaped", "later", "empty")}
+        summaries = {"plain": "普通说明", "nested": "括号说明", "escaped": "转义说明"}
+        labels = {"plain": "[Atlas]", "nested": "[Atlas [CLI]]",
+                  "escaped": r"[Atlas \[CLI\]]"}
+        readme = "".join(f"- {label}({urls[key]}) - {summaries[key]}\n"
+                         for key, label in labels.items())
+        readme += f"- [Wrong] filler [Later]({urls['later']}) - 无关说明\n"
+        readme += f"- []({urls['empty']}) - 无名说明\n"
+        fixture = {
+            "README_zh.md": readme,
+            "FULL.md": '<a id="official"></a>\n## Official\n' + "".join(
+                f"| {name} | Synthetic summary. | [Project]({url}) |\n"
+                for name, url in urls.items()),
+            "llms.txt": "",
+        }
+        expected = {key: summaries.get(key) for key in urls}
+        with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+            outputs = build_site.build()
+        observed = {row["name"]: row["description_zh"]
+                    for row in json.loads(outputs["data/catalog.json"])["resources"]}
+        self.assertEqual(observed, expected)
+        for name in ("index.html", "categories/official.html"):
+            with self.subTest(page=name):
+                for summary in summaries.values():
+                    self.assertIn(f'<p class="resource-zh" lang="zh-CN">{summary}</p>', outputs[name])
+                self.assertNotIn("无关说明", outputs[name])
+                self.assertNotIn("无名说明", outputs[name])
+        self.assertEqual(build_site.chinese_descriptions(readme),
+                         {urls[key]: summary for key, summary in summaries.items()})
+
     def test_cli_publishes_curated_records_and_checks_for_drift(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
