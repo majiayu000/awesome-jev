@@ -351,14 +351,15 @@ def build():
         elif re.fullmatch(r' {0,3}#(?:[ \t]+.*)?', line):
             # A document-level heading ends any preceding category or pending anchor.
             pending_id = category_id = ''
-        elif match := re.fullmatch(r' {0,3}##(?:[ \t]+(.*))?', line):
+        elif match := re.fullmatch(r' {0,3}##([ \t].*)?', line):
             # Each level-two heading starts a fresh section. An ordinary prose
             # section is fine, but its rows must not inherit the previous page.
             category_id, pending_id = pending_id, ''
             if category_id:
                 if category_id in categories:
                     raise ValueError(f'Duplicate category id: {category_id}')
-                category = (match[1] or '').strip()
+                # ATX closing hashes are markup only after a space or tab.
+                category = re.sub(r'[ \t]+#+[ \t]*$', '', match[1] or '').strip()
                 if not category:
                     raise ValueError(f'Missing category title: {category_id}')
                 categories[category_id] = category
