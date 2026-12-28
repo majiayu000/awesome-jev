@@ -61,9 +61,12 @@
 
   function saveURL(mode = "replace") {
     const url = catalogURL();
+    // The hero form moves the reader to the results section. Preserve that
+    // destination when opening the address in a new tab or bookmark.
+    if (mode === "push-results") url.hash = "resources";
     if (url.href === location.href) return;
     try {
-      history[mode === "push" ? "pushState" : "replaceState"](null, "", url);
+      history[mode === "replace" ? "replaceState" : "pushState"](null, "", url);
     } catch (error) {
       // Browsers can rate-limit history writes. The catalog must still be usable.
       if (error.name !== "SecurityError") throw error;
@@ -131,7 +134,7 @@
   query.addEventListener("input", applyTypedQuery);
   query.addEventListener("compositionend", applyTypedQuery);
   document.getElementById("hero-search")?.addEventListener("submit", event => {
-    event.preventDefault(); query.value = heroQuery.value; category.value = ""; filter("push");
+    event.preventDefault(); query.value = heroQuery.value; category.value = ""; filter("push-results");
     document.getElementById("resources").scrollIntoView({ block: "start" });
     query.focus({ preventScroll: true });
   });
