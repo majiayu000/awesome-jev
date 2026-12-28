@@ -27,15 +27,12 @@ CATEGORY_INTROS = {
 }
 
 
-INLINE_LINK_START = re.compile(r'\[([^\]\n]+)\]\(')
-
-
 LINK_CELL_TOKEN = re.compile(r"\\[\\`!<\[\]]|`+|<!--|!?\[|\]")
 BACKTICKS = re.compile(r"`+")
 
 
-def catalog_links(text):
-    """Yield actual inline links in a single Markdown table cell."""
+def catalog_link_spans(text):
+    """Yield (start, end, label, destination) for actual inline links."""
     # Track nested labels so an image contributes alt text to a containing
     # hyperlink, but its image source never becomes a navigation target.
     labels = []
@@ -82,7 +79,12 @@ def catalog_links(text):
         elif not any(text[parent] == '!' for parent, _, _ in labels):
             # Links cannot contain another link. Images, however, can be linked.
             labels.clear()
-            yield label or url, url
+            yield opening, pos, label, url
+
+
+def catalog_links(text):
+    for _, _, label, url in catalog_link_spans(text):
+        yield label or url, url
 
 
 def prose_lines(markdown):
@@ -274,9 +276,9 @@ def chinese_descriptions(readme):
         active = None
         if not line.startswith('- ['):
             continue
-        match = INLINE_LINK_START.match(line, 2)
-        if match and (parsed := link_destination(line, match.end())):
-            url, end = parsed
+        first = next(catalog_link_spans(line), None)
+        if first and first[0] == 2 and first[2]:
+            _, end, _, url = first
             if line.startswith(' - ', end) and (key := translation_key(url)):
                 descriptions[key] = line[end + 3:]
                 active = key
