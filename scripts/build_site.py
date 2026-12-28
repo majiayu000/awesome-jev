@@ -213,15 +213,24 @@ def resource_host(url):
 
 
 def translation_key(url):
-    """Match web schemes and DNS hostnames case-insensitively for translations."""
+    """Return the shared identity key for translations and primary resources."""
     origin = re.match(r'(https?)://([^/?#]+)', url, re.ASCII | re.IGNORECASE)
     if not origin:
         return None
     scheme, authority = origin.groups()
     # Fold ASCII DNS names only; other authority forms can contain case-sensitive
-    # text (for example an IPv6 zone ID). Leave any explicit port unchanged.
+    # text (for example an IPv6 zone ID).
     if re.fullmatch(r'[A-Za-z0-9.-]+(?::[0-9]+)?', authority):
         authority = authority.lower()
+    default_port = '443' if scheme.lower() == 'https' else '80'
+    explicit = re.fullmatch(r'([^][:@\s]+|\[[^][\s]+\]):0*' + default_port, authority)
+    if explicit:
+        try:
+            resource_host(url)
+        except ValueError:
+            pass  # Keep malformed authorities distinct.
+        else:
+            authority = explicit[1]
     suffix = url[origin.end():]
     # A bare origin has the same root path as '/', including before '?' or '#'.
     if not suffix.startswith('/'):
