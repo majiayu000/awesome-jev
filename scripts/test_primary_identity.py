@@ -27,6 +27,9 @@ class PrimaryIdentityTests(unittest.TestCase):
         for first, second in (
             ("HTTPS://EXAMPLE.ORG:8443/Docs?q=A#Top", "https://example.org:8443/Docs?q=A#Top"),
             ("http://example.org", "http://example.org/"),
+            ("http://example.org:80", "http://example.org/"),
+            ("https://EXAMPLE.ORG:00443/?q=A", "https://example.org/?q=A"),
+            ("https://[fe80::1%25ethA]:443", "https://[fe80::1%25ethA]/"),
             ("https://example.org?q=1", "https://example.org/?q=1"),
         ):
             with self.subTest(first=first, second=second):
@@ -35,10 +38,30 @@ class PrimaryIdentityTests(unittest.TestCase):
                 self.assertEqual(str(error.exception), f"Duplicate primary resource URL: {second}: "
                                  "First (official) and Second (apps)")
 
+    def test_default_port_uses_same_translation_key(self):
+        for scheme, host, port in (("http", "example.org", "80"),
+                                   ("https", "example.org", "00443"),
+                                   ("https", "[fe80::1%25ethA]", "443")):
+            with self.subTest(host=host, port=port):
+                bare = f"{scheme}://{host}/Docs?q=A#Top"
+                explicit = f"{scheme}://{host}:{port}/Docs?q=A#Top"
+                entries = build_site.chinese_descriptions(f"- [Guide]({explicit}) - 翻译\n")
+                self.assertEqual(entries, {build_site.translation_key(bare): "翻译"})
+
+    def test_default_port_suffix_does_not_rewrite_malformed_authority(self):
+        for authority in ("example.org:8443:443", "example.org::443", "2001:db8::1:443",
+                          "example.org:443x", "[bad]:443", "[::1]extra:443", ":443"):
+            with self.subTest(authority=authority):
+                url = f"https://{authority}/"
+                self.assertEqual(build_site.translation_key(url), url)
+
     def test_distinct_destinations_and_shared_secondary_keep_original_spelling(self):
         shared = "https://example.org/manual"
         for first, second in (
             ("HTTP://EXAMPLE.ORG/", "https://example.org/"),
+            ("https://example.org:80/", "https://example.org/"),
+            ("http://example.org:443/", "http://example.org/"),
+            ("https://[fe80::1%25ethA]:443/", "https://[fe80::1%25etha]/"),
             ("https://EXAMPLE.ORG:8443/Docs", "https://example.org:8444/Docs"),
             ("https://EXAMPLE.ORG/Docs", "https://example.org/docs"),
             ("https://example.org/x", "https://example.org/x/"),
