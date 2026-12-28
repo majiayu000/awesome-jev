@@ -7,6 +7,7 @@ const { runInNewContext } = require("node:vm");
 
 function loadCatalog(clipboard, {
   address = "https://example.test/catalog",
+  canonical = "https://majiayu000.github.io/awesome-jev/",
   writeAddress = (location, url) => { location.href = url; },
   resources = Array.from({ length: 30 }, (_, i) => ({ title: i % 2 ? "needle" : "other" })),
 } = {}) {
@@ -44,7 +45,11 @@ function loadCatalog(clipboard, {
   const grid = getElementById("grid");
   grid.querySelectorAll = () => cards;
   const document = Object.assign(new EventTarget(), {
-    getElementById, querySelectorAll: () => [], querySelector: () => getElementById("filters"),
+    getElementById, querySelectorAll: () => [],
+    querySelector(selector) {
+      if (selector === 'link[rel="canonical"]') return canonical === null ? null : { href: canonical };
+      return getElementById("filters");
+    },
   });
   Object.defineProperty(document, "activeElement", { get: () => active || null });
   const location = new URL(address);
@@ -270,4 +275,70 @@ test("history restores a visible focus target only when the focused card vanishe
   assert.equal(active(), getElementById("q"));
   go("?page=2");
   assert.equal(active(), getElementById("q"));
+});
+
+for (const fallback of [false, true]) {
+  test(`local file ${fallback ? "manual" : "clipboard"} sharing produces a public URL`, async () => {
+    const clipboard = deferredClipboard();
+    const address = "file:///catalog-owner/private-work/awesome-jev/docs/index.html?ref=offline&view=list";
+    const canonical = "https://majiayu000.github.io/awesome-jev/";
+    const resources = Array.from({ length: 30 }, (_, i) => ({ title: i % 2 ? "needle" : "other", category: "lists" }));
+    const { getElementById, click, location } = loadCatalog(clipboard, {
+      address, canonical: canonical + "?ref=canonical#top", resources,
+    });
+    const query = getElementById("q");
+    query.value = "needle";
+    query.dispatchEvent(new Event("input"));
+    const category = getElementById("category");
+    category.value = "lists";
+    category.dispatchEvent(new Event("change"));
+    click("page-next");
+    click("share");
+    const copied = clipboard.calls[0].url;
+    if (fallback) clipboard.calls[0].reject();
+    else clipboard.calls[0].resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    const field = getElementById("share-url");
+    const shared = new URL(fallback ? field.value : copied);
+    assert.equal(location.protocol, "file:", "history stays local");
+    assert.equal(location.searchParams.get("ref"), "offline");
+    assert.equal(shared.origin + shared.pathname, canonical);
+    assert.deepEqual(Object.fromEntries(shared.searchParams), { q: "needle", category: "lists", page: "2", view: "list" });
+    assert.equal(shared.hash, "#resources");
+    assert.equal(field.hidden, !fallback);
+    if (fallback) assert.equal(field.value, copied, "manual copy uses the same safe destination");
+  });
+}
+
+test("a missing or unusable local canonical never offers the private file path", () => {
+  for (const canonical of [null, "", "relative", "file:///private/catalog/index.html", "http://example.test/", "https://", "https://user:secret@example.test/"]) {
+    const clipboard = deferredClipboard();
+    const { getElementById, click } = loadCatalog(clipboard, {
+      address: "file:///catalog-owner/private-work/awesome-jev/docs/index.html",
+      canonical,
+    });
+    click("share");
+    assert.equal(clipboard.calls.length, 0, String(canonical));
+    assert.equal(getElementById("share-url").hidden, true);
+    assert.equal(getElementById("share-url").value, "");
+    assert.equal(getElementById("share-status").textContent, "无法生成可分享的公开目录链接。");
+  }
+});
+
+test("online sharing keeps the live address, even if canonical is unavailable", async () => {
+  const clipboard = deferredClipboard();
+  const { getElementById, click } = loadCatalog(clipboard, {
+    address: "https://mirror.example.test/catalog?ref=guide&view=list", canonical: null,
+  });
+  const query = getElementById("q");
+  query.value = "needle";
+  query.dispatchEvent(new Event("input"));
+  click("page-next");
+  click("share");
+  const shared = new URL(clipboard.calls[0].url);
+  assert.equal(shared.origin + shared.pathname, "https://mirror.example.test/catalog");
+  assert.deepEqual(Object.fromEntries(shared.searchParams), { ref: "guide", view: "list", q: "needle", page: "2" });
+  assert.equal(shared.hash, "#resources");
+  clipboard.calls[0].resolve();
+  await new Promise(resolve => setImmediate(resolve));
 });

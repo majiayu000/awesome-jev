@@ -25,12 +25,30 @@
   const buttons = Array.from(document.querySelectorAll("#category-buttons button"));
   const views = Array.from(document.querySelectorAll("button[data-view]"));
 
-  function catalogURL() {
-    const url = new URL(location.href);
+  function catalogURL(base = location.href) {
+    const url = new URL(base);
     for (const [key, value] of Object.entries({q: query.value.trim(), category: category.value, page: page > 1 ? String(page) : "", view: grid.dataset.view === "list" ? "list" : ""})) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
+    return url;
+  }
+
+  function shareURL() {
+    let base = location.href;
+    if (location.protocol === "file:") {
+      // Local file paths cannot be opened by the recipient. Use the published catalog.
+      try {
+        const canonical = new URL(document.querySelector('link[rel="canonical"]')?.href);
+        if (canonical.protocol !== "https:" || canonical.username || canonical.password) return null;
+        canonical.search = "";
+        base = canonical;
+      } catch {
+        return null;
+      }
+    }
+    const url = catalogURL(base);
+    url.hash = "resources";
     return url;
   }
 
@@ -120,8 +138,12 @@
     });
   }
   document.getElementById("share").addEventListener("click", async () => {
-    const url = catalogURL(); url.hash = "resources";
     const version = resetShare();
+    const url = shareURL();
+    if (!url) {
+      shareStatus.textContent = "无法生成可分享的公开目录链接。";
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url.href);
       if (version === shareVersion) shareStatus.textContent = "已复制当前筛选链接。";
