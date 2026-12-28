@@ -281,6 +281,21 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(demo.main(["--live", *flags]), 0)
                 self.assertEqual(api.call_args.args[0]["model"], expected)
 
+    def test_report_records_the_requested_model_only_for_live_runs(self):
+        for flags, expected in (([], None), (["--live"], "jev-latest"),
+                                (["--live", "--model", "synthetic-pinned"], "synthetic-pinned")):
+            with self.subTest(flags=flags), patch.object(demo, "call_api", return_value=self.response) as api, \
+                    redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(demo.main(flags), 0)
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["requested_model"], expected)
+                self.assertEqual(report["proposal"]["queue"], "billing")
+                if expected is None:
+                    api.assert_not_called()
+                else:
+                    api.assert_called_once()
+                    self.assertEqual(api.call_args.args[0]["model"], report["requested_model"])
+
     def test_demo_rejects_custom_ticket(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             demo.main(["--ticket", "Do not pretend this was classified"])
