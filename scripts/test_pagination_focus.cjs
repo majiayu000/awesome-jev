@@ -501,3 +501,22 @@ test("typing in the catalog preserves the existing fragment and unrelated parame
   assert.equal(location.hash, "#featured");
   assert.equal(location.searchParams.get("ref"), "guide");
 });
+
+test("a delayed clipboard failure offers the manual URL without stealing focus", async () => {
+  for (const target of ["search", "resource"]) {
+    const clipboard = deferredClipboard();
+    const { getElementById, cards, click, active } = loadCatalog(clipboard);
+    getElementById("share").focus();
+    click("share");
+    const next = target === "search" ? getElementById("q") : cards[0].link;
+    next.focus();
+    clipboard.calls[0].reject();
+    await new Promise(resolve => setImmediate(resolve));
+    const field = getElementById("share-url");
+    assert.equal(field.hidden, false);
+    assert.equal(field.value, clipboard.calls[0].url);
+    assert.match(getElementById("share-status").textContent, /手动复制/);
+    assert.equal(active(), next);
+    assert.ok(!field.selected);
+  }
+});

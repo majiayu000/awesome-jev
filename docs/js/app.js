@@ -155,6 +155,7 @@
     });
   }
   document.getElementById("share").addEventListener("click", async () => {
+    const focusAtRequest = document.activeElement;
     const version = resetShare();
     const url = shareURL();
     if (!url) {
@@ -166,7 +167,11 @@
       if (version === shareVersion) shareStatus.textContent = "已复制当前筛选链接。";
     } catch {
       if (version !== shareVersion) return;
-      shareInput.value = url.href; shareInput.hidden = false; shareInput.focus(); shareInput.select();
+      shareInput.value = url.href; shareInput.hidden = false;
+      // An asynchronous permission failure must not interrupt a reader who moved on.
+      if (document.activeElement === focusAtRequest) {
+        shareInput.focus(); shareInput.select();
+      }
       shareStatus.textContent = "自动复制失败，请手动复制下方链接。";
     }
   });
