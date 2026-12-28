@@ -53,8 +53,8 @@ function loadCatalog(clipboard, {
   });
   Object.defineProperty(document, "activeElement", { get: () => active || null });
   const location = new URL(address);
-  const write = (_, __, url) => writeAddress(location, url);
-  const history = { pushState: write, replaceState: write };
+  const write = mode => (_, __, url) => writeAddress(location, url, mode);
+  const history = { pushState: write("push"), replaceState: write("replace") };
   const window = new EventTarget();
   runInNewContext(readFileSync(join(__dirname, "../docs/js/app.js"), "utf8"),
     { document, window, location, history, URL, URLSearchParams, navigator: { clipboard } });
@@ -464,4 +464,40 @@ test("preview rejects a local canonical and a public lookalike remains a mirror"
     click("share");
     assert.equal(clipboard.calls[0].url, `https://${host}/catalog?ref=mirror#resources`);
   }
+});
+
+test("submitting the hero search bookmarks the results section in one history entry", () => {
+  for (const initial of ["", "#featured", "?q=needle#learn"]) {
+    const writes = [];
+    const { getElementById, location, cards, active } = loadCatalog(undefined, {
+      address: "https://example.test/catalog" + initial,
+      writeAddress(location, url, mode) { writes.push(mode); location.href = url; },
+    });
+    const submit = () => {
+      getElementById("hero-q").value = "needle";
+      const event = new Event("submit", { cancelable: true });
+      getElementById("hero-search").dispatchEvent(event);
+      assert.equal(event.defaultPrevented, true);
+    };
+    submit();
+    assert.equal(location.hash, "#resources", "a fresh tab should land on results");
+    assert.equal(location.searchParams.get("q"), "needle");
+    assert.deepEqual(writes, ["push"], "Back should return to the pre-search address in one step");
+    assert.equal(active(), getElementById("q"));
+    const reopened = loadCatalog(undefined, { address: location.href });
+    assert.deepEqual(reopened.cards.map(card => card.hidden), cards.map(card => card.hidden));
+    submit();
+    assert.deepEqual(writes, ["push"], "the same results address needs no duplicate entry");
+  }
+});
+
+test("typing in the catalog preserves the existing fragment and unrelated parameters", () => {
+  const { getElementById, location } = loadCatalog(undefined, {
+    address: "https://example.test/catalog?ref=guide#featured",
+  });
+  const query = getElementById("q");
+  query.value = "needle";
+  query.dispatchEvent(new Event("input"));
+  assert.equal(location.hash, "#featured");
+  assert.equal(location.searchParams.get("ref"), "guide");
 });
