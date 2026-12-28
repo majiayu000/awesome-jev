@@ -81,7 +81,9 @@
   window.addEventListener("beforeprint", () => { printing = true; showResources(); });
   window.addEventListener("afterprint", () => { printing = false; showResources(); });
 
+  let renderedQuery;
   function render(mode = "replace") {
+    renderedQuery = query.value;
     const terms = normalize(query.value.trim()).split(/\s+/u).filter(Boolean);
     const matches = entries.filter(({ card, text }) =>
       (!category.value || card.dataset.category === category.value) && terms.every(term => text.includes(term))
@@ -115,7 +117,12 @@
   }
   function filter(mode = "replace") { page = 1; render(mode); }
   function reset() { query.value = ""; category.value = ""; filter("push"); }
-  query.addEventListener("input", () => filter());
+  // IME drafts are not search requests; canceling one must retain the current page.
+  function applyTypedQuery(event) {
+    if (!event.isComposing && query.value !== renderedQuery) filter();
+  }
+  query.addEventListener("input", applyTypedQuery);
+  query.addEventListener("compositionend", applyTypedQuery);
   document.getElementById("hero-search")?.addEventListener("submit", event => {
     event.preventDefault(); query.value = heroQuery.value; category.value = ""; filter("push");
     document.getElementById("resources").scrollIntoView({ block: "start" });

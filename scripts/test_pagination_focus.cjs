@@ -342,3 +342,39 @@ test("online sharing keeps the live address, even if canonical is unavailable", 
   clipboard.calls[0].resolve();
   await new Promise(resolve => setImmediate(resolve));
 });
+
+test("IME drafts and cancellation keep the current page until a different query commits", () => {
+  const resources = Array.from({ length: 30 }, (_, i) => ({ title: i < 18 ? "路由" : "日志" }));
+  const { getElementById, location, cards } = loadCatalog(undefined, {
+    address: "https://example.test/catalog?page=2", resources,
+  });
+  const query = getElementById("q");
+  const input = (value, isComposing) => {
+    query.value = value;
+    query.dispatchEvent(Object.assign(new Event("input"), { isComposing }));
+  };
+  const page = () => getElementById("page-status").textContent;
+  const shown = () => cards.flatMap((card, i) => card.hidden ? [] : [i]);
+  const before = shown();
+  const address = location.href;
+  input("lu", true);
+  assert.equal(page(), "2 / 3", "an uncommitted reading must not replace the results");
+  assert.deepEqual(shown(), before);
+  assert.equal(location.href, address);
+  query.value = "";
+  query.dispatchEvent(new Event("compositionend")); // canceled: original text restored
+  input("", false);
+  assert.equal(page(), "2 / 3");
+  assert.deepEqual(shown(), before);
+  assert.equal(location.href, address);
+
+  input("lu", true);
+  query.value = "路由";
+  query.dispatchEvent(new Event("compositionend")); // commit without another input
+  assert.equal(page(), "1 / 2");
+  assert.equal(location.searchParams.get("q"), "路由");
+  assert.equal(getElementById("status").textContent, "找到 18 个结果");
+  input("日志", false); // ordinary input still works
+  assert.equal(page(), "1 / 1");
+  assert.deepEqual(shown(), Array.from({ length: 12 }, (_, i) => i + 18));
+});
