@@ -4,7 +4,7 @@ import html
 import json
 import re
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from markdown_destination import link_destination
 
@@ -193,8 +193,11 @@ def resource_host(url):
         parsed = urlsplit(url)
         # urlsplit delays validation of an explicit port until it is accessed.
         _ = parsed.port
-        if parsed.scheme in ('https', 'http') and parsed.hostname and not (parsed.username or parsed.password):
-            return parsed.hostname
+        host = parsed.hostname
+        if (parsed.scheme in ('https', 'http') and host
+                and not any(char.isspace() for char in unquote(host))
+                and not (parsed.username or parsed.password)):
+            return host
     except ValueError:
         pass
     raise ValueError(f'Invalid resource URL: {url}')
