@@ -420,7 +420,7 @@ def build():
         title = f'Jev {label} — Awesome Jev'
         description = CATEGORY_INTROS[key]
         canonical = SITE + f'categories/{key}.html'
-        category_head = re.sub(r'<title>.*?</title>', f'<title>{html.escape(title)}</title>', head)
+        category_head = re.sub(r'<title>.*?</title>', lambda _: f'<title>{html.escape(title)}</title>', head)
         for attribute, value in [('name="description"', description), ('property="og:title"', title), ('property="og:description"', description), ('name="twitter:title"', title), ('name="twitter:description"', description)]:
             category_head = re.sub(f'(<meta {attribute} content=")[^"]*(")', lambda m: m[1] + html.escape(value, quote=True) + m[2], category_head)
         category_head = category_head.replace(f'rel="canonical" href="{SITE}"', f'rel="canonical" href="{canonical}"').replace(f'property="og:url" content="{SITE}"', f'property="og:url" content="{canonical}"')

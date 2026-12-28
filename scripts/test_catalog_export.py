@@ -12,6 +12,23 @@ import build_site
 
 
 class CatalogExportTests(unittest.TestCase):
+    def test_category_title_preserves_literal_backslashes(self):
+        for label in (r"Windows C:\Tools", r"CLI bin\new", r"Formats \1 & CSV"):
+            with self.subTest(label=label):
+                fixture = {
+                    "README_zh.md": "", "llms.txt": "",
+                    "FULL.md": (f'<a id="official"></a>\n## {label}\n'
+                                '| Guide | Example. | [Docs](https://example.test/docs) |\n'),
+                }
+                with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+                    outputs = build_site.build()
+                page = outputs["categories/official.html"]
+                rendered = label.replace("&", "&amp;")
+                self.assertIn(f"<title>Jev {rendered} — Awesome Jev</title>", page)
+                self.assertIn(f'property="og:title" content="Jev {rendered} — Awesome Jev"', page)
+                rows = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(rows[0]["category"], label)
+
     def test_bracketed_pick_labels_supply_translations_and_coverage(self):
         # A resource name can contain literal brackets (nested or escaped).
         # A subsequent link or an unnamed item is not a curated primary pick.
