@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from decimal import Decimal
+from fractions import Fraction
 from http.client import HTTPException
 import json
 import math
@@ -92,7 +93,9 @@ def propose_queue(response: Any, threshold: float) -> dict[str, str]:
         return fallback
     if not all(unit_interval(value) for value in probabilities.values()):
         return fallback
-    if not math.isclose(sum(probabilities.values()), 1.0, abs_tol=0.001):
+    # Sum the displayed decimal probabilities exactly at the inclusive rounding boundary.
+    total = sum(Fraction(str(value)) for value in probabilities.values())
+    if abs(total - 1) > Fraction(1, 1000):
         return fallback
     top = max(probabilities.values())
     if probabilities[choice] != top:

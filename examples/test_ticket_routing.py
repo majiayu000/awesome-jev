@@ -184,6 +184,26 @@ class RoutingTests(unittest.TestCase):
                                      {"queue": "human_review", "reason": "invalid_response"})
                     self.assertEqual(errors.getvalue(), "")
 
+    def test_cli_accepts_only_totals_within_the_inclusive_decimal_tolerance(self):
+        # A single small reported probability varies; the .9 winner and .85
+        # confidence stay consistent. Exercise the full CLI with mocked transport.
+        for tail, valid in ((0.04899999999999999, False), (0.049, True),
+                            (0.04900000000000001, True), (0.05, True),
+                            (0.05099999999999999, True), (0.051, True),
+                            (0.05100000000000001, False)):
+            with self.subTest(tail=tail):
+                self.answer["probabilities"]["other"] = tail
+                wire = json.dumps(self.response).encode("utf-8")
+                with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                        patch.object(demo.request, "build_opener") as opener, \
+                        redirect_stdout(io.StringIO()) as output:
+                    opener.return_value.open.return_value.__enter__.return_value.read.return_value = wire
+                    self.assertEqual(demo.main(["--live"]), 0 if valid else 2)
+                    opener.return_value.open.assert_called_once()
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["proposal"]["queue"], "billing" if valid else "human_review")
+                self.assertEqual(report["answers"], self.response["answers"] if valid else None)
+
     def test_choice_must_match_distribution_maximum(self):
         self.answer["choice"] = "technical"
         self.assertEqual(demo.propose_queue(self.response, 0.65)["reason"], "invalid_response")
