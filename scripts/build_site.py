@@ -91,7 +91,8 @@ def prose_lines(markdown):
     """Yield top-level lines outside code fences, preformatted examples and comments."""
     fence = None
     in_comment = in_pre = False
-    for line in markdown.splitlines():
+    # Markdown lines end at CR, LF or CRLF, not Unicode text separators.
+    for line in re.split(r'\r\n?|\n', markdown):
         if in_pre:
             in_pre = '</pre>' not in line.lower()
             continue

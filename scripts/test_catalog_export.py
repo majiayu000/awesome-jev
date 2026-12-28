@@ -46,6 +46,64 @@ class CatalogExportTests(unittest.TestCase):
         self.assertEqual(build_site.chinese_descriptions(readme),
                          {urls[key]: summary for key, summary in summaries.items()})
 
+    def test_unicode_separators_remain_inside_catalog_text(self):
+        url = "https://example.test/guide"
+        for separator in ("\u2028", "\u2029", "\u0085", " "):
+            for field in ("description", "description_zh"):
+                with self.subTest(separator=separator, field=field):
+                    summary = "Before" + (separator if field == "description" else " ") + "After"
+                    translated = "翻译" + (separator if field == "description_zh" else " ") + "文本"
+                    fixture = {
+                        "README_zh.md": f"- [Guide]({url}) - {translated}\n",
+                        "FULL.md": (
+                            '<a id="official"></a>\n\n## Official\n\n'
+                            "| 项目或资源 | 说明 | 链接 |\n"
+                            "| --- | --- | --- |\n"
+                            f"| Guide | {summary} | [Docs]({url}) |\n"
+                        ),
+                        "llms.txt": "",
+                    }
+                    with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+                        outputs = build_site.build()
+                    rows = json.loads(outputs["data/catalog.json"])["resources"]
+                    self.assertEqual(len(rows), 1)
+                    self.assertEqual(rows[0]["description"], summary)
+                    self.assertEqual(rows[0]["description_zh"], translated)
+                    for page in ("index.html", "categories/official.html"):
+                        self.assertIn(f"<p>{summary}</p>", outputs[page])
+                        self.assertIn(f'<p class="resource-zh" lang="zh-CN">{translated}</p>', outputs[page])
+
+    def test_markdown_line_endings_preserve_catalog_output(self):
+        fixture = {
+            "README_zh.md": "- [Guide](https://example.test/guide) - 翻译\n  文本\n",
+            "FULL.md": (
+                '<a id="official"></a>\n\n## Official\n\n'
+                "| 项目或资源 | 说明 | 链接 |\n"
+                "| --- | --- | --- |\n"
+                "| Guide | Before After | [Docs](https://example.test/guide) |\n"
+                "\n~~~\n"
+                "| Example | Hidden | [Example](https://example.test/example) |\n"
+                "~~~\n\n"
+                "<pre>\n"
+                "| Example | Hidden | [Example](https://example.test/example) |\n"
+                "</pre>\n"
+            ),
+            "llms.txt": "",
+        }
+        expected = None
+        for ending in ("\n", "\r\n", "\r"):
+            with self.subTest(ending=ending):
+                current = {name: text.replace("\n", ending) for name, text in fixture.items()}
+                with patch.object(Path, "read_text", lambda path, *, encoding: current[path.name]):
+                    outputs = build_site.build()
+                rows = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["description_zh"], "翻译 文本")
+                if expected is None:
+                    expected = outputs
+                else:
+                    self.assertEqual(outputs, expected)
+
     def test_cli_publishes_curated_records_and_checks_for_drift(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
