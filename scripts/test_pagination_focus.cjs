@@ -60,7 +60,14 @@ function loadCatalog(clipboard, {
     { document, window, location, history, URL, URLSearchParams, navigator: { clipboard } });
 
   const click = id => getElementById(id).dispatchEvent(new Event("click"));
-  return { getElementById, click, location, cards, window, active: () => active };
+  const keydown = (target, { alreadyPrevented = false, ...keys } = {}) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key: "/", ...keys });
+    Object.defineProperty(event, "target", { value: target });
+    if (alreadyPrevented) event.preventDefault();
+    document.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  return { getElementById, click, keydown, location, cards, window, active: () => active };
 }
 
 test("paging takes focus to the first matching resource on the new page", () => {
@@ -377,4 +384,40 @@ test("IME drafts and cancellation keep the current page until a different query 
   input("日志", false); // ordinary input still works
   assert.equal(page(), "1 / 1");
   assert.deepEqual(shown(), Array.from({ length: 12 }, (_, i) => i + 18));
+});
+
+test("search shortcut requires Control+/ and preserves other keyboard input", () => {
+  const { getElementById, cards, keydown, active } = loadCatalog();
+  const link = cards[0].link;
+  const query = getElementById("q");
+
+  for (const target of [link, getElementById("page-next")]) {
+    target.focus();
+    assert.equal(keydown(target), false, "ordinary slash remains available");
+    assert.equal(active(), target);
+  }
+  for (const keys of [
+    { ctrlKey: true, metaKey: true }, { ctrlKey: true, altKey: true },
+    { ctrlKey: true, shiftKey: true }, { metaKey: true }, { altKey: true },
+    { ctrlKey: true, key: "?" }, { ctrlKey: true, isComposing: true },
+    { ctrlKey: true, keyCode: 229 },
+  ]) {
+    link.focus();
+    assert.equal(keydown(link, keys), false);
+    assert.equal(active(), link);
+  }
+  link.focus();
+  assert.equal(keydown(link, { ctrlKey: true, alreadyPrevented: true }), true);
+  assert.equal(active(), link, "do not steal an already-handled shortcut");
+  for (const tag of ["input", "textarea", "select", "[contenteditable]"]) {
+    const editor = getElementById(tag);
+    editor.closest = selector => selector.split(", ").includes(tag) ? editor : null;
+    editor.focus();
+    assert.equal(keydown(editor, { ctrlKey: true }), false);
+    assert.equal(active(), editor);
+  }
+
+  link.focus();
+  assert.equal(keydown(link, { ctrlKey: true }), true);
+  assert.equal(active(), query, "explicit Control+/ focuses the catalog search");
 });
