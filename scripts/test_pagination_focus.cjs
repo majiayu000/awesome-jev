@@ -13,6 +13,7 @@ function loadCatalog(clipboard, {
   let active;
   const element = () => Object.assign(new EventTarget(), {
     dataset: {}, value: "", options: [], hidden: false,
+    closest(selector) { return selector === ".card" ? this.card || null : null; },
     focus() { active = this; }, scrollIntoView() {}, select() { this.selected = true; },
   });
   const byId = new Map();
@@ -27,7 +28,7 @@ function loadCatalog(clipboard, {
       [".category", text(category)], ["a", link], ["p", text(description)],
       [".resource-domain", text(domain)], ["a", { textContent: footer, href: link.href }],
     ];
-    return Object.assign(element(), {
+    const card = Object.assign(element(), {
       link, dataset: { category },
       // The generated HTML has no whitespace between sibling elements.
       textContent: title.slice(0, 1).toUpperCase() + fields.map(([, field]) => field.textContent).join(""),
@@ -37,12 +38,15 @@ function loadCatalog(clipboard, {
       },
       querySelector: selector => selector === "h3 a" ? link : null,
     });
+    link.card = card;
+    return card;
   });
   const grid = getElementById("grid");
   grid.querySelectorAll = () => cards;
   const document = Object.assign(new EventTarget(), {
     getElementById, querySelectorAll: () => [], querySelector: () => getElementById("filters"),
   });
+  Object.defineProperty(document, "activeElement", { get: () => active || null });
   const location = new URL(address);
   const write = (_, __, url) => writeAddress(location, url);
   const history = { pushState: write, replaceState: write };
@@ -244,4 +248,26 @@ test("print respects category and query together", () => {
   assert.deepEqual(shown(), Array.from({ length: 17 }, (_, i) => i));
   window.dispatchEvent(new Event("afterprint"));
   assert.deepEqual(shown(), [12, 13, 14, 15, 16]);
+});
+
+test("history restores a visible focus target only when the focused card vanishes", () => {
+  const { getElementById, click, location, cards, window, active } = loadCatalog();
+  const go = search => {
+    location.search = search;
+    window.dispatchEvent(new Event("popstate"));
+  };
+  click("page-next");
+  assert.equal(active(), cards[12].link);
+  go("");
+  assert.equal(cards[12].hidden, true);
+  assert.ok(active() === cards[0].link, "Back should focus the first visible result");
+  go("?page=2");
+  assert.equal(active(), cards[12].link);
+  cards[14].link.focus();
+  go("?page=2&view=list");
+  assert.equal(active(), cards[14].link);
+  go("?q=unmatched");
+  assert.equal(active(), getElementById("q"));
+  go("?page=2");
+  assert.equal(active(), getElementById("q"));
 });
