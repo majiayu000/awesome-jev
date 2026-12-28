@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | Official demo index | TypeSafe’s directory of Jev demonstrations. | [官方文档](https://docs.typesafe.ai/demos.md) |
 | TypeSafe AI | Company homepage, waitlist, and product overview. | [网站](https://typesafe.ai) |
-| Documentation | Introduction, primitives, patterns, cookbooks, HTTP API, and SDK references. | [网站](https://docs.typesafe.ai) · [网站](https://docs.typesafe.ai/) · [文档索引](https://docs.typesafe.ai/llms.txt) |
+| Documentation | Introduction, primitives, patterns, cookbooks, HTTP API, and SDK references. | [网站](https://docs.typesafe.ai) · [文档索引](https://docs.typesafe.ai/llms.txt) |
 | Quick start | Shortest path from an API key to a typed decision. | [网站](https://docs.typesafe.ai/introduction/quickstart) |
 | Playground | Paste a state, add questions, and see typed answers in the browser. | [网站](https://console.typesafe.ai/playground) · [控制台入口](https://console.typesafe.ai/) |
 | HTTP API reference | Request and response contract for POST /v1/systemone. | [网站](https://docs.typesafe.ai/api) |
@@ -34,9 +34,9 @@
 | Patterns | Speculative fan-out, confidence-gated routing, composite scoring, and intent routing. | [网站](https://docs.typesafe.ai/patterns) |
 | Cookbooks | Reproducible recipes: parallel questions, reranking, guardrails, citation checks, extraction, hierarchical classification. | [网站](https://docs.typesafe.ai/cookbooks/parallel_questions) |
 | Smart home demo | Official interactive demo of speculative fan-out: many questions in one call, code keeps the relevant answers. | [网站](https://docs.typesafe.ai/demos/smart-home) · [Markdown](https://docs.typesafe.ai/demos/smart-home.md) |
-| Workflow evals | Published eval methodology and per-model results for System One workflows. | [网站](https://evals.typesafe.ai) · [网站](https://evals.typesafe.ai/) |
+| Workflow evals | Published eval methodology and per-model results for System One workflows. | [网站](https://evals.typesafe.ai) |
 | Jev 1.16 release | TypeSafe names its native LTS model `jev-1.16.0`. The OpenRouter model ID is `typesafe/jev-1.16`. | [TypeSafe 公告](https://typesafe.ai/blog/jev-1-16) · [OpenRouter 模型页](https://openrouter.ai/typesafe/jev-1.16) |
-| Jev 1.13 jaggedness | TypeSafe’s documented limitations for Jev 1.13. This report does not evaluate later releases. | [网站](https://docs.typesafe.ai/model-jaggedness/jev-1.13) |
+| Jev 1.13 jaggedness | TypeSafe’s documented limitations for Jev 1.13. This report does not evaluate later releases. | [Markdown](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md) · [网页版](https://docs.typesafe.ai/model-jaggedness/jev-1.13) |
 | Introducing System One Models and Jev | Launch post: architecture, RLCD training, pricing, Doom and Wikiracing demos, FAQ. | [网站](https://typesafe.ai/blog/introducing-system-one-models-and-jev) |
 | Manifesto | The case for machine-native intelligence built for software, not conversation. | [网站](https://typesafe.ai/manifesto) |
 | Discord | Official TypeSafe server. Builder demos live in the Show and Tell channel. | [网站](https://discord.gg/typesafe) |
@@ -45,7 +45,6 @@
 | TypeSafe JavaScript SDK | Official TypeScript/JavaScript client with inferred answer types. npm install @typesafe-ai/sdk. | [仓库](https://github.com/typesafe-ai/typesafe-sdk-js) |
 | System One adapter (Python) | Official drop-in TypeSafeClient replacement backed by OpenAI, Anthropic, and compatible LLM APIs, for comparing Jev against chat models. | [仓库](https://github.com/typesafe-ai/system-one-adapter-python) |
 | TypeSafe Python SDK | Official sync and async Python client. pip install typesafe-sdk. | [仓库](https://github.com/typesafe-ai/typesafe-sdk-python) · [网站](https://docs.typesafe.ai/sdk/python) |
-| Jaggedness jev-1.13 | 官方失败模式 — 必读 | [网站](https://docs.typesafe.ai/model-jaggedness/jev-1.13.md) |
 | typesafe-ai/typesafe-ai.github.io | 原始资料未提供说明。 | [仓库](https://github.com/typesafe-ai/typesafe-ai.github.io) |
 
 <a id="sdks"></a>
