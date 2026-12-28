@@ -372,10 +372,13 @@ def build():
             primary = links[0][1]
             domain = resource_host(primary)
             source = f'{name} ({category_id})'
-            if primary in primary_sources:
+            # The same DNS origin can be written with different case or an omitted root slash.
+            # Preserve the submitted URL in cards, diagnostics and JSON.
+            primary_key = translation_key(primary) or primary
+            if primary_key in primary_sources:
                 raise ValueError(f'Duplicate primary resource URL: {primary}: '
-                                 f'{primary_sources[primary]} and {source}')
-            primary_sources[primary] = source
+                                 f'{primary_sources[primary_key]} and {source}')
+            primary_sources[primary_key] = source
             for _, url in links[1:]:
                 resource_host(url)
             # Secondary links can be shared documentation or an upstream project.
