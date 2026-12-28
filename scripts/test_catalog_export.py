@@ -12,6 +12,27 @@ import build_site
 
 
 class CatalogExportTests(unittest.TestCase):
+    def test_category_headings_use_visible_atx_titles(self):
+        def render(heading):
+            fixture = {
+                "README_zh.md": "", "llms.txt": "",
+                "FULL.md": f'<a id="official"></a>\n{heading}\n'
+                           '| Guide | Example. | [Docs](https://example.test/docs) |\n',
+            }
+            with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+                return build_site.build()
+
+        for heading, expected in (("## SDK ###", "SDK"), ("  ##\tC#\t## \t", "C#"),
+                                  ("## C##", "C##"), ("## Tools # today", "Tools # today")):
+            with self.subTest(heading=heading):
+                outputs = render(heading)
+                rows = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(rows[0]["category"], expected)
+                self.assertIn(f"<h1>{expected}</h1>", outputs["categories/official.html"])
+                self.assertIn(f'<option value="official">{expected}</option>', outputs["index.html"])
+        with self.assertRaisesRegex(ValueError, "Missing category title: official"):
+            render("## ###")
+
     def test_category_title_preserves_literal_backslashes(self):
         for label in (r"Windows C:\Tools", r"CLI bin\new", r"Formats \1 & CSV"):
             with self.subTest(label=label):
