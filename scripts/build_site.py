@@ -88,10 +88,13 @@ def catalog_links(text):
 
 
 def prose_lines(markdown):
-    """Yield top-level lines outside code fences and HTML comment blocks."""
+    """Yield top-level lines outside code fences, preformatted examples and comments."""
     fence = None
-    in_comment = False
+    in_comment = in_pre = False
     for line in markdown.splitlines():
+        if in_pre:
+            in_pre = '</pre>' not in line.lower()
+            continue
         if in_comment:
             in_comment = '-->' not in line
             continue
@@ -99,6 +102,9 @@ def prose_lines(markdown):
         if fence is not None:
             if match and match[1].startswith(fence) and not match[2].strip(' \t'):
                 fence = None
+        elif re.match(r' {0,3}<pre(?:[ \t>]|$)', line, re.IGNORECASE):
+            yield ''  # A raw preformatted block also interrupts a table.
+            in_pre = '</pre>' not in line.lower()
         elif re.match(r' {0,3}<!--', line):
             yield ''  # A comment interrupts any preceding table.
             in_comment = '-->' not in line

@@ -1,5 +1,6 @@
 """Hidden Markdown blocks must not become published resources or translations."""
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
@@ -8,7 +9,7 @@ import unittest
 
 
 class CatalogFenceTests(unittest.TestCase):
-    def build(self, catalog, readme):
+    def build(self, catalog, readme, *, expected_names=None):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             script = root / 'scripts/build_site.py'
@@ -21,6 +22,9 @@ class CatalogFenceTests(unittest.TestCase):
             (root / 'llms.txt').touch()
             subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
             docs = root / 'docs'
+            if expected_names is not None:
+                resources = json.loads((docs / 'data/catalog.json').read_text(encoding='utf-8'))['resources']
+                self.assertEqual([row['name'] for row in resources], expected_names)
             return {p.relative_to(docs).as_posix(): p.read_text(encoding='utf-8')
                     for p in docs.rglob('*.html')}
 
@@ -83,3 +87,41 @@ class CatalogFenceTests(unittest.TestCase):
         for page in self.build(catalog, '').values():
             self.assertIn('https://example.org/visible', page)
             self.assertNotIn('https://example.org/draft', page)
+
+    def test_preformatted_examples_are_not_catalog_source(self):
+        def row(name):
+            return f'| {name} | Fixture. | [Docs](https://example.test/{name}) |\n'
+        heading = '<a id="official"></a>\n## Official\n\n'
+        hidden = (row('sample') + '<a id="apps"></a>\n## Example\n' + row('draft'))
+        cases = (
+            ('raw block', '<pre>\n' + hidden + '</pre>', ['first', 'last']),
+            ('literal delimiters', '   <PrE class="example">\n~~~\n<!--\n' + hidden + '</pRE>',
+             ['first', 'last']),
+            ('unclosed block', '<pre>\n' + hidden, ['first']),
+            ('same-line block', '<pre>example</pre>', ['first', 'last']),
+            ('inside code fence', '~~~\n<pre>\n' + hidden + '~~~', ['first', 'last']),
+            ('inside comment', '<!--\n<pre>\n' + hidden + '-->', ['first', 'last']),
+            ('lookalike tag', '<prefix>\n\n' + row('sample'), ['first', 'sample', 'last']),
+        )
+        for case, example, expected in cases:
+            with self.subTest(case=case):
+                catalog = heading + row('first') + '\n' + example + '\n\n' + row('last')
+                pages = self.build(catalog, '', expected_names=expected)
+                self.assertEqual(set(pages), {'index.html', 'categories/official.html'})
+                for page in pages.values():
+                    for name in ('first', 'sample', 'draft', 'last'):
+                        card = f'<h3><a href="https://example.test/{name}">{name}</a>'
+                        self.assertEqual(card in page, name in expected)
+
+    def test_preformatted_translation_does_not_replace_real_use_case(self):
+        first, last = 'https://example.test/first', 'https://example.test/last'
+        catalog = ('<a id="official"></a>\n## Official\n\n'
+                   f'| First | Fixture. | [Docs]({first}) |\n'
+                   f'| Last | Fixture. | [Docs]({last}) |\n')
+        readme = (f'- [First]({first}) - 真实用途\n\n'
+                  f'<pre>\n- [Draft]({first}) - 示例说明\n~~~\n</pre>\n\n'
+                  f'- [Last]({last}) - 后续说明\n')
+        for page in self.build(catalog, readme, expected_names=['First', 'Last']).values():
+            self.assertIn('<p class="resource-zh" lang="zh-CN">真实用途</p>', page)
+            self.assertIn('<p class="resource-zh" lang="zh-CN">后续说明</p>', page)
+            self.assertNotIn('示例说明', page)
