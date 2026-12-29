@@ -257,6 +257,8 @@ def translation_key(url):
     # UTF-8 HTML links serialize non-ASCII path, query and fragment text as escapes.
     # Preserve existing escapes and all ASCII delimiters, including encoded slashes.
     suffix = re.sub(r'[^\x00-\x7f]+', lambda match: quote(match[0], safe=''), suffix)
+    # Hex digit case changes no octet; never decode reserved delimiters.
+    suffix = re.sub(r'%[0-9A-Fa-f]{2}', lambda match: match[0].upper(), suffix)
     return f'{scheme.lower()}://{authority}{suffix}'
 
 
