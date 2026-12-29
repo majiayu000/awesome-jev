@@ -29,6 +29,11 @@
 
 .category-picker{margin-bottom:20px}.category-picker summary{width:fit-content;cursor:pointer;color:var(--ink);font-size:13px;padding:8px 0}.category-picker summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.category-picker .category-directory{padding-top:8px}
 
+/* Selected filters, views and category links stay visible without color. */
+.category-buttons button[aria-pressed=true],
+.view-switch button[aria-pressed=true],
+.category-directory [aria-current=page]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}
+
 @media print {
   #filters, #category-buttons, #view-switch, #share, #share-status, #share-url, #pagination, .category-picker { display:none!important }
   .resource-list { display:block }
