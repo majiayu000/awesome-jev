@@ -129,6 +129,31 @@ class RepositoryLinkTests(unittest.TestCase):
         result = self.check('', {'research/archived/note.md': '[old](missing.md)'})
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_nested_pages_markdown_resolves_the_project_mount(self):
+        result = self.check('', {
+            'docs/radar/week.md': ('[catalog](/awesome-jev/data/catalog.json?format=json) '
+                                   '[sources](/awesome-jev/Source%20notes.md#sources) '
+                                   '[home](/awesome-jev/) [home](/awesome-jev) '
+                                   '[catalog](/archive/../awesome-jev/data/catalog.json)'),
+            'docs/data/catalog.json': '[]',
+            'docs/Source notes.md': '# Sources',
+        })
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_project_mount_checks_missing_files_anchors_and_scope(self):
+        targets = [('missing target', '/awesome-jev/absent.md'),
+                   ('missing anchor', '/awesome-jev/sources.md#absent'),
+                   ('outside published docs:', '/awesome-jev-other/sources.md'),
+                   ('outside published docs:', '/sources.md')]
+        result = self.check('', {
+            'docs/sources.md': '# Sources',
+            'docs/radar/week.md': ' '.join(f'[read]({url})' for _, url in targets),
+        })
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            f'{Path("docs/radar/week.md")}: {message} {url}' for message, url in targets
+        })
+
     def test_published_markdown_reports_missing_local_targets(self):
         result = self.check('', {
             'docs/SOURCE.md': '[missing](overview.md)',
