@@ -172,8 +172,11 @@ def print_report(report: dict[str, Any]) -> None:
     encoding = getattr(sys.stdout, "encoding", None)
     if encoding and not text.isascii():
         try:
-            text.encode(encoding)
-        except UnicodeEncodeError:
+            # Some legacy codecs encode different characters to the same bytes.
+            lossless = text.encode(encoding).decode(encoding) == text
+        except UnicodeError:
+            lossless = False
+        if not lossless:
             text = json.dumps(report, indent=2, allow_nan=False)
     print(text)
 

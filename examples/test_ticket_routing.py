@@ -146,6 +146,18 @@ class RoutingTests(unittest.TestCase):
                         self.assertEqual(report["proposal"]["queue"], queue)
                         self.assertEqual(errors.getvalue(), "")
 
+    def test_encodable_legacy_aliases_do_not_corrupt_live_report(self):
+        for encoding in ("shift_jis", "euc_jp", "utf-8"):
+            for value in ("¥100", "¥n", "‾"):
+                with self.subTest(encoding=encoding, value=value):
+                    self.response["answers"]["frustration"]["note"] = value
+                    raw = io.BytesIO()
+                    with io.TextIOWrapper(raw, encoding=encoding, write_through=True) as stream, \
+                            patch.object(demo, "call_api", return_value=self.response), redirect_stdout(stream):
+                        self.assertEqual(demo.main(["--live"]), 0)
+                        report = json.loads(raw.getvalue().decode(encoding))
+                    self.assertEqual(report["answers"], self.response["answers"])
+
     def test_unknown_choice_abstains(self):
         for choice in ("refund_money", [], None):
             self.answer["choice"] = choice
