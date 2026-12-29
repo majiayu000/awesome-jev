@@ -1,5 +1,6 @@
 """Offline checks for the maintained Markdown list; run with Python 3."""
 import json
+import posixpath
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -132,6 +133,8 @@ files = list(ROOT.glob("*.md"))
 for folder in ("taxonomy", "patterns", "catalog", "updates", "guides", "examples"):
     files.extend((ROOT / folder).rglob("*.md"))
 published = ROOT / "docs"
+# GitHub Pages serves this repository's docs/ tree at this URL path (.github/PAGES.md).
+pages_mount = "/awesome-jev"
 files.extend(published.rglob("*.md"))
 # The checker is a single read-only pass; reuse a document's anchors
 # across fragment checks, including equivalent resolved relative paths.
@@ -143,10 +146,19 @@ for path in files:
             continue
         # In repository Markdown, GitHub resolves a leading slash from the
         # repository root. Pages Markdown is served under a project subpath.
-        if parsed.path.startswith("/") and not path.is_relative_to(published):
-            target = (ROOT / unquote(parsed.path).lstrip("/")).resolve()
+        decoded = unquote(parsed.path)
+        if parsed.path.startswith("/"):
+            if path.is_relative_to(published):
+                # Resolve URL dot segments before mapping the project into docs/.
+                decoded = posixpath.normpath(decoded)
+                if decoded != pages_mount and not decoded.startswith(pages_mount + "/"):
+                    errors.append(f"{path.relative_to(ROOT)}: outside published docs: {link}")
+                    continue
+                target = (published / decoded[len(pages_mount):].lstrip("/")).resolve()
+            else:
+                target = (ROOT / decoded.lstrip("/")).resolve()
         else:
-            target = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
+            target = (path.parent / decoded).resolve() if parsed.path else path
         if path.is_relative_to(published) and not target.is_relative_to(published):
             errors.append(f"{path.relative_to(ROOT)}: outside published docs: {link}")
         elif not target.is_relative_to(ROOT):
