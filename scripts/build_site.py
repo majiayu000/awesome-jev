@@ -4,7 +4,7 @@ import html
 import json
 import re
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from markdown_destination import link_destination
 
@@ -254,6 +254,9 @@ def translation_key(url):
     # A bare origin has the same root path as '/', including before '?' or '#'.
     if not suffix.startswith('/'):
         suffix = '/' + suffix
+    # UTF-8 HTML links serialize non-ASCII path, query and fragment text as escapes.
+    # Preserve existing escapes and all ASCII delimiters, including encoded slashes.
+    suffix = re.sub(r'[^\x00-\x7f]+', lambda match: quote(match[0], safe=''), suffix)
     return f'{scheme.lower()}://{authority}{suffix}'
 
 

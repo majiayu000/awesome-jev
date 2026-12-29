@@ -38,6 +38,43 @@ class PrimaryIdentityTests(unittest.TestCase):
                 self.assertEqual(str(error.exception), f"Duplicate primary resource URL: {second}: "
                                  "First (official) and Second (apps)")
 
+    def test_unicode_and_browser_serialized_primary_are_one_destination(self):
+        for literal, encoded in (
+            ("https://example.org/文档", "https://example.org/%E6%96%87%E6%A1%A3"),
+            ("https://example.org/?主题=猫", "https://example.org/?%E4%B8%BB%E9%A2%98=%E7%8C%AB"),
+            ("https://example.org/#🧭", "https://example.org/#%F0%9F%A7%AD"),
+        ):
+            with self.subTest(literal=literal):
+                with self.assertRaisesRegex(ValueError, "Duplicate primary resource URL"):
+                    self.build(literal, encoded)
+
+    def test_unicode_translation_keeps_submitted_resource_spelling(self):
+        literal = "https://example.org/指南?q=猫#图"
+        encoded = "https://example.org/%E6%8C%87%E5%8D%97?q=%E7%8C%AB#%E5%9B%BE"
+        for submitted, translated in ((literal, encoded), (encoded, literal)):
+            files = {"README_zh.md": f"- [Guide]({translated}) - 中文指南\n",
+                     "FULL.md": '<a id="official"></a>\n## Official\n'
+                                f'| Guide | A guide. | [Docs]({submitted}) |\n',
+                     "llms.txt": ""}
+            with self.subTest(submitted=submitted), patch.object(
+                    Path, "read_text", lambda path, *, encoding: files[path.name]):
+                outputs = build_site.build()
+                record, = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(record["description_zh"], "中文指南")
+                self.assertEqual(record["links"][0]["url"], submitted)
+                for page in ("index.html", "categories/official.html"):
+                    self.assertIn(f'href="{submitted}"', outputs[page])
+                    self.assertIn('lang="zh-CN">中文指南</p>', outputs[page])
+
+    def test_unicode_identity_keeps_reserved_escapes_and_distinct_unicode(self):
+        for first, second in (("/a%2Fb/é", "/a/b/%C3%A9"),
+                              ("/%25E7%258C%25AB", "/猫"),
+                              ("/café", "/cafe\u0301"),
+                              ("/?q=a%26b", "/?q=a&b")):
+            with self.subTest(first=first, second=second):
+                rows = self.build("https://example.org" + first, "https://example.org" + second)
+                self.assertEqual(len(json.loads(rows["data/catalog.json"])["resources"]), 2)
+
     def test_default_port_uses_same_translation_key(self):
         for scheme, host, port in (("http", "example.org", "80"),
                                    ("https", "example.org", "00443"),
