@@ -24,4 +24,16 @@ jobs:
       - name: Check offline tutorial
         run: python3 -m unittest discover -s examples -v
       - name: Check whitespace
-        run: git diff --check HEAD^ HEAD
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=$BEFORE
+          if [[ -z "$base" ]]; then
+            base=$(git rev-parse --verify --quiet HEAD^ || :)
+          fi
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            base=$(git hash-object -t tree --stdin </dev/null)
+          elif ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$base"
+          fi
+          git diff --check "$base" HEAD
