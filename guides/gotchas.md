@@ -162,6 +162,76 @@
     来源：[TypeSafe · Jev 1.14 博文](https://typesafe.ai/blog/jev-1-14)（jev-1.14.0 / danger zone 段）；[Models · Aliases / Long context](https://docs.typesafe.ai/models)；[Images](https://docs.typesafe.ai/images)（400 状态说明）；Box 无 none 见 [RINNECODER/jev-box-study](https://github.com/RINNECODER/jev-box-study)（Building with Jev Box）。
 
 
+以下第 38–54 条摘译自后面的英文条目；数字来自所引研究，本仓库未重新运行这些评测。
+
+38. **`choice` 与概率最大项不一定相同。**
+    Jev 1.14 的 2,538 次调用记录中有 4 次选中项不是概率最大项；另有 257 次逐字重试中的 20 次改选。先规定路由认哪个字段；接近并列时转人工复核，别让执行和审计各认一套答案。
+    来源：[jonny5isalive5/jev-choice-probability-consistency](https://github.com/jonny5isalive5/jev-choice-probability-consistency)。
+
+39. **多图用名称定位；先判断目标存在，再取框。**
+    一项测试把同一批照片从位置编号改为按名引用，解决了中间位置找不到猫的问题。目标不存在时，`box` 仍给出过置信度 0.80 的框。裁图也并非越细越好：找沃利实验中，整图、2×2 和 3×3 切图的命中率分别为 52%、69% 和 41%。
+    来源：[Habr · Jev 1.14 images / box / long context](https://habr.com/ru/articles/1094772/) · [aviz85/wheres-waldo-jev](https://github.com/aviz85/wheres-waldo-jev)。
+
+40. **换版本后，命中率接近也要重测阈值。**
+    在 108 条有来源的陈述中，用 0.9 做自动接受阈值，1.13 接受了 56 条真陈述中的 49 条，1.14 只接受 44 条。另一组配对测试中，同一阈值下通过的真配对从 34/56 降到 6/56。按题型重测分数分布和实际放行率。
+    来源：[TrueStandard · Jev 1.14 vs 1.13 on 108 claims](https://truestandard.ai/blog/jev-accuracy-tested) · [HRyohni/jev-front-back-id-matching](https://github.com/HRyohni/jev-front-back-id-matching)。
+
+41. **HTTP 200 不能证明输入已送到模型。**
+    一次网关图像测试中，带图和不带图分别记了 324 和 327 个输入 token；另一次测试中，空 `state` 也得到过 0.99。取数失败时先停止，记录实际模型名，并用有无附件的对照检查输入。token 数只是线索，不能单独证明模型读了图。
+    来源：[CristianYepes/yolo-jev](https://github.com/CristianYepes/yolo-jev) · [SuperInstance/jev-lab](https://github.com/SuperInstance/jev-lab) · [TopxAI · Jev 1.14 images and box (zh)](https://ai.topxea.com/blog/jev-1-14-images-and-box?lang=zh)。
+
+42. **置信度要按任务校准。**
+    Decision Index 中，受测决策模型在知识和推理题上偏自信，工具调用和安全分类的校准表现则较好。另一项 108 条陈述的评测中，按要求使用完整分数范围的对话模型也接近 Jev 的校准误差。别把路由题上的阈值照搬到事实核验。
+    来源：[Artificial Analysis · Decision Index v1.0](https://artificialanalysis.ai/articles/artificial-analysis-decision-index) · [TrueStandard · Jev 1.14 vs 1.13 on 108 claims](https://truestandard.ai/blog/jev-accuracy-tested)。
+
+43. **改了候选集或组批方式，就要重测分数。**
+    一项研究发现，增加几乎不会被选中的候选项也会改变原选项之间的相对概率；同一请求内的独立问题则几乎未相互影响。另一项研究把不同投诉行放在一起作为上下文，重新组批后约 16.5% 的答案改变。先分清这两种“批量”，再决定是否逐行送审。
+    来源：[arXiv:2610.16655](https://arxiv.org/abs/2610.16655) · [ElyasEbrahim/docket](https://github.com/ElyasEbrahim/docket) · [findings](https://github.com/ElyasEbrahim/docket/blob/master/docs/phase0/FINDINGS-jev-1.13.md)。
+
+44. **蒸馏后的校准要在最终交付文件上测。**
+    一个 Qwen3-1.7B 学生模型相对 Jev 的校准误差原为 0.005；将适配器合回原始 16 位底座后升至 0.080，13% 的首选答案改变。把合并和量化都纳入回归测试。这里的参照是 Jev 的输出，不是人工真值。
+    来源：[Shauryagulati/mini-jev](https://github.com/Shauryagulati/mini-jev)。
+
+45. **校准误差低，不等于概率比简单基线有用。**
+    在 9,193 个 2048 局面上，Jev 的 ECE 为 0.043，但 Brier 分数与在合法动作中均匀猜测没有显著差异。同一份评测应并列报告准确率、Brier 分数和基准发生率等简单对照；动作是否合法交给代码判断。
+    来源：[ameya690/jev-2048](https://github.com/ameya690/jev-2048) · [Joshua7792/jev-eval-harness](https://github.com/Joshua7792/jev-eval-harness) · [results](https://github.com/Joshua7792/jev-eval-harness/blob/main/docs/results.md) · [kevalshah120/jev-field-test](https://github.com/kevalshah120/jev-field-test) · [findings](https://github.com/kevalshah120/jev-field-test/blob/main/docs/JEV-FINDINGS.md)。
+
+46. **加入“都不适用”后，要分别看错选与误弃。**
+    CaseHOLD 实验中，没有正确候选时，Jev 1.14 仍有 30% 错选；有正确候选时，又有 26% 选择放弃。两项指标的分母不同。分别衡量错选与误弃的代价，再选阈值。
+    来源：[mmikaildemir/commit-or-abstain](https://github.com/mmikaildemir/commit-or-abstain) · [`final_stats.json`](https://github.com/mmikaildemir/commit-or-abstain/blob/main/final_stats.json)。
+
+47. **转人工和直接拒绝是两种结果。**
+    476 条标为安全的命令中，Jev 1.13 放行 175 条、转人工 181 条、拒绝 120 条。63.2% 是没有自动放行的比例，不能都算作误拒；危险命令放行率则应另算，为 15/333。
+    来源：[Jev 1.13 confusion matrix](https://github.com/Daewooki/decision-agent-lab/blob/f4d6128be6e6ce68b3dcd14940bd0f144b206eca/results/summary/gate/confusion/typesafe__jev-1.13.0.csv) · [cross-method results](https://github.com/Daewooki/decision-agent-lab/blob/f4d6128be6e6ce68b3dcd14940bd0f144b206eca/results/summary/gate/headline.csv)。
+
+48. **便宜的监督模型可能在常规集上胜出，在新品牌上落后。**
+    克罗地亚商品名分类中，TF-IDF 加逻辑回归在常规测试上得 96.7%，Jev 得 93.8%；测试品牌全部未见过时，前者为 92.7%，Jev 为 94.3%。有标注时先做便宜基线，再用业务真正会遇到的新品牌或新表述单独测试。
+    来源：[senko/classification-demo](https://github.com/senko/classification-demo) · [`results/report/report.md`](https://github.com/senko/classification-demo/blob/main/results/report/report.md)。
+
+49. **不要让排序模型给自己的排序当裁判。**
+    一项商品搜索研究中，Jev 和 Gemma 作为裁判时，都给各自生成的排序打出接近满分的一致性分数。报告裁判间或系统间的一致性时剔除自评；质量另用独立裁判和人工标注样本衡量。
+    来源：[rickcrawford/jev-relevancy](https://github.com/rickcrawford/jev-relevancy) · [`docs/results.md`](https://github.com/rickcrawford/jev-relevancy/blob/main/docs/results.md)。
+
+50. **重排以后，把原排序再融合回来可能抵消收益。**
+    在 135 道近重复文档检索题上，首轮混合检索的首位命中率为 56.4%。Jev 重排后升至 91.8%，用 RRF 再把首轮排序融合进来却降到 65.4%。把直接重排和融合两种结果都放到自己的标注集上比较。
+    来源：[Guilherme-pxt/hybrid-search-rag](https://github.com/Guilherme-pxt/hybrid-search-rag)。
+
+51. **更新模型别名或提示词时，单测 Score 和改写题。**
+    一套固定 1,472 题的跟踪中，1.13 换 1.14 后，Score 首选答案变化 13.5%，Choice 为 2.9%，Noul 为 2.3%；仅改写指令，1.14 也有 7.6% 改选。记录具体版本、提示词和阈值，分别回归。
+    来源：[bomliu/decision-drift](https://github.com/bomliu/decision-drift) · [2026-10-28 daily report](https://github.com/bomliu/decision-drift/blob/main/reports/2026-10-28-daily.md)。
+
+52. **成对比较先交换选项顺序。**
+    在一项 134,772 个回答的反事实评测中，排第一的选项在 Jev 1.13 和 1.14 分别多得 22.6 和 12.5 个百分点。评估偏好时用正反两种顺序并设置对照；多次比较后的小差异不能直接作结论。
+    来源：[isaacbitran/jev-bias-audit](https://github.com/isaacbitran/jev-bias-audit) · [REPORT.md](https://github.com/isaacbitran/jev-bias-audit/blob/main/REPORT.md)。
+
+53. **规则要写明边界、正反例和判断所需的可信上下文。**
+    在一项 2,643 次合成工具调用的策略评测中，改写规则后，Jev 1.14 的召回率从 89.38% 升到 98.20%，误报率从 2.90% 降到 0.83%。并非每个模型都改善。给规则做版本管理，同时测试应放行与应拦截的样本。
+    来源：[agentapprove/decision-policy-rules](https://github.com/agentapprove/decision-policy-rules) · [`results/paper-data/holdout_ci.csv`](https://github.com/agentapprove/decision-policy-rules/blob/main/results/paper-data/holdout_ci.csv) · [AUDIT-JEV-1-14-MISSES.md](https://github.com/agentapprove/decision-policy-rules/blob/main/rounds/r4/AUDIT-JEV-1-14-MISSES.md)。
+
+54. **与教师模型一致，不能代替人工标注的准确率。**
+    一个视频分拣项目用 Jev 的框给学生打分，报告的是与教师的一致程度；其中一个检查点还用测试视频来挑选。保留独立人工标注集，把教师重复运行的一致程度另列，并让测试集不参与选模型。
+    来源：[sipelepis/basura-vision](https://github.com/sipelepis/basura-vision) · [Endgame-Labs/understudy · graduation.md](https://github.com/Endgame-Labs/understudy/blob/main/docs/graduation.md)。
+
 ## English
 
 ### Judgment and wording
