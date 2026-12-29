@@ -49,7 +49,8 @@ def link_destination(text, start):
         char = text[i]
         if escaped:
             escaped = False
-        elif char.isspace():
+        # Bare Markdown destinations exclude only ASCII space and control characters.
+        elif char <= ' ' or char == '\x7f':
             break
         elif char == '\\' and i + 1 < len(text) and text[i + 1] in punctuation:
             escaped = True

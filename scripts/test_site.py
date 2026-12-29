@@ -1,4 +1,5 @@
 """Offline checks for category discovery, preserved resources and page metadata."""
+import json
 import shutil
 import subprocess
 import unittest
@@ -74,6 +75,24 @@ class SiteTests(unittest.TestCase):
         cls.outputs = build_site.build()
         cls.pages = {name: Page(content) for name, content in cls.outputs.items() if name.endswith('.html')}
 
+    def test_official_113_limitations_report_keeps_both_reading_formats(self):
+        rows = json.loads(self.outputs['data/catalog.json'])['resources']
+        web = 'https://docs.typesafe.ai/model-jaggedness/jev-1.13'
+        formats = {web, web + '.md'}
+        matches = [r for r in rows if any(link['url'] in formats for link in r['links'])]
+        self.assertEqual(len(matches), 1, 'one limitations report, two reading formats')
+        row, = matches
+        self.assertEqual(row['category_id'], 'official')
+        self.assertEqual(formats & {link['url'] for link in row['links']}, formats)
+        self.assertIn('1.13', row['description'])
+        self.assertIn('1.13', row['description_zh'])
+
+    def test_catalog_rows_do_not_repeat_footer_destinations(self):
+        rows = json.loads(self.outputs['data/catalog.json'])['resources']
+        for row in rows:
+            destinations = [build_site.translation_key(link['url']) for link in row['links']]
+            self.assertEqual(len(set(destinations)), len(destinations), row['name'])
+
     def test_categories_preserve_every_resource_once(self):
         home = Counter(self.pages['index.html'].categories)
         categories = Counter()
@@ -89,6 +108,14 @@ class SiteTests(unittest.TestCase):
     def test_pagination_focus(self):
         subprocess.run(["node", "--test", str(Path(__file__).with_name("test_pagination_focus.cjs"))],
                        check=True)
+
+    def test_search_shortcut_hint_and_aria_match_on_every_catalog_page(self):
+        for name in self.pages:
+            with self.subTest(name=name):
+                content = self.outputs[name]
+                self.assertIn('id="q" aria-describedby="search-help" aria-keyshortcuts="Control+/"', content)
+                self.assertIn('<kbd aria-hidden="true">Ctrl+/</kbd>', content)
+                self.assertNotIn('<kbd aria-hidden="true">/</kbd>', content)
 
     def test_curated_reading_picks_are_available_on_catalog_cards(self):
         # The maintained pick format is "- [name](URL) - description". Other
@@ -165,14 +192,14 @@ class SiteTests(unittest.TestCase):
 
     def test_local_navigation_and_assets_resolve(self):
         root = (build_site.ROOT / 'docs').resolve()
-        for name, page in self.pages.items():
+        # Check raw file navigation too: no HTTP server supplies a directory index.
+        radar = Page((root / 'radar.html').read_text(encoding='utf-8'))
+        for name, page in {**self.pages, 'radar.html': radar}.items():
             for link in page.links + page.assets:
                 parsed = urlsplit(link)
                 if parsed.scheme or parsed.netloc:
                     continue
                 path = ((root / name).parent / unquote(parsed.path)).resolve() if parsed.path else root / name
-                if parsed.path.endswith('/'):
-                    path /= 'index.html'
                 relative = path.relative_to(root).as_posix()
                 self.assertTrue(relative in self.outputs or path.is_file(), (name, link))
                 if parsed.fragment and relative in self.pages:

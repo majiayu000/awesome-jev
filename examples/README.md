@@ -52,9 +52,9 @@ python3 examples/ticket_routing.py --live
 unset TYPESAFE_API_KEY
 ```
 
-To use other **non-sensitive synthetic** text, add `--ticket "The integration returns an error."` together with `--live`. Command-line text can appear in shell history. To reproduce an evaluation, select an available pinned model with `--model`; the tutorial defaults to `jev-latest` for onboarding. Live answers can differ from the fixture and across model versions.
+To use other **non-sensitive synthetic** text, add `--ticket "The integration returns an error."` together with `--live`. Command-line text can appear in shell history. To reproduce an evaluation, select an available pinned model with `--model`; the tutorial defaults to `jev-latest` for onboarding. Live answers can differ from the fixture and across model versions. A live JSON report records the exact selector sent to the API as `requested_model`; the demo reports `null`. This field does not identify the version that served an alias.
 
-真实结果不保证与演示相同。自定义输入仅用于非敏感的合成数据，命令行文本可能进入历史记录。`--model` 可以指定账户中可用的固定版本；默认 `jev-latest` 便于入门，但不适合作为可复现评测的唯一版本记录。
+真实结果不保证与演示相同。自定义输入仅用于非敏感的合成数据，命令行文本可能进入历史记录。`--model` 可以指定账户中可用的固定版本；默认 `jev-latest` 便于入门，但不适合作为可复现评测的唯一版本记录。JSON 报告的 `requested_model` 会记录实际请求的模型名；离线演示中为 `null`。若使用别名，该字段不能证明最终提供服务的模型版本。
 
 | Situation / 情况 | Behavior / 行为 |
 | --- | --- |

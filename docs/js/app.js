@@ -25,8 +25,8 @@
   const buttons = Array.from(document.querySelectorAll("#category-buttons button"));
   const views = Array.from(document.querySelectorAll("button[data-view]"));
 
-  function catalogURL() {
-    const url = new URL(location.href);
+  function catalogURL(base = location.href) {
+    const url = new URL(base);
     for (const [key, value] of Object.entries({q: query.value.trim(), category: category.value, page: page > 1 ? String(page) : "", view: grid.dataset.view === "list" ? "list" : ""})) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
@@ -34,11 +34,39 @@
     return url;
   }
 
+  function isPreviewHost(hostname) {
+    const host = hostname.toLowerCase().replace(/\.$/, "");
+    return host === "localhost" || host.endsWith(".localhost") ||
+      /^127\.\d+\.\d+\.\d+$/.test(host) || host === "[::1]";
+  }
+
+  function shareURL() {
+    let base = location.href;
+    if (location.protocol === "file:" || isPreviewHost(location.hostname)) {
+      // Neither a file path nor a local preview server is reachable by the recipient.
+      try {
+        const canonical = new URL(document.querySelector('link[rel="canonical"]')?.href);
+        if (canonical.protocol !== "https:" || canonical.username || canonical.password ||
+            isPreviewHost(canonical.hostname)) return null;
+        canonical.search = "";
+        base = canonical;
+      } catch {
+        return null;
+      }
+    }
+    const url = catalogURL(base);
+    url.hash = "resources";
+    return url;
+  }
+
   function saveURL(mode = "replace") {
     const url = catalogURL();
+    // The hero form moves the reader to the results section. Preserve that
+    // destination when opening the address in a new tab or bookmark.
+    if (mode === "push-results") url.hash = "resources";
     if (url.href === location.href) return;
     try {
-      history[mode === "push" ? "pushState" : "replaceState"](null, "", url);
+      history[mode === "replace" ? "replaceState" : "pushState"](null, "", url);
     } catch (error) {
       // Browsers can rate-limit history writes. The catalog must still be usable.
       if (error.name !== "SecurityError") throw error;
@@ -57,13 +85,18 @@
   function showResources() {
     const start = (page - 1) * pageSize;
     const shown = new Set(printing ? currentMatches : currentMatches.slice(start, start + pageSize));
-    for (const entry of entries) entry.card.hidden = !shown.has(entry);
+    for (const entry of entries) {
+      const hidden = !shown.has(entry);
+      if (entry.card.hidden !== hidden) entry.card.hidden = hidden;
+    }
   }
   // Print the full filtered set; closing or canceling preview restores the screen page.
   window.addEventListener("beforeprint", () => { printing = true; showResources(); });
   window.addEventListener("afterprint", () => { printing = false; showResources(); });
 
+  let renderedQuery;
   function render(mode = "replace") {
+    renderedQuery = query.value;
     const terms = normalize(query.value.trim()).split(/\s+/u).filter(Boolean);
     const matches = entries.filter(({ card, text }) =>
       (!category.value || card.dataset.category === category.value) && terms.every(term => text.includes(term))
@@ -93,13 +126,18 @@
     const requestedPage = Number(params.get("page"));
     page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
     grid.dataset.view = params.get("view") === "list" ? "list" : "grid";
-    render();
+    return render();
   }
   function filter(mode = "replace") { page = 1; render(mode); }
   function reset() { query.value = ""; category.value = ""; filter("push"); }
-  query.addEventListener("input", () => filter());
+  // IME drafts are not search requests; canceling one must retain the current page.
+  function applyTypedQuery(event) {
+    if (!event.isComposing && query.value !== renderedQuery) filter();
+  }
+  query.addEventListener("input", applyTypedQuery);
+  query.addEventListener("compositionend", applyTypedQuery);
   document.getElementById("hero-search")?.addEventListener("submit", event => {
-    event.preventDefault(); query.value = heroQuery.value; category.value = ""; filter("push");
+    event.preventDefault(); query.value = heroQuery.value; category.value = ""; filter("push-results");
     document.getElementById("resources").scrollIntoView({ block: "start" });
     query.focus({ preventScroll: true });
   });
@@ -120,21 +158,38 @@
     });
   }
   document.getElementById("share").addEventListener("click", async () => {
-    const url = catalogURL(); url.hash = "resources";
+    const focusAtRequest = document.activeElement;
     const version = resetShare();
+    const url = shareURL();
+    if (!url) {
+      shareStatus.textContent = "无法生成可分享的公开目录链接。";
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url.href);
       if (version === shareVersion) shareStatus.textContent = "已复制当前筛选链接。";
     } catch {
       if (version !== shareVersion) return;
-      shareInput.value = url.href; shareInput.hidden = false; shareInput.focus(); shareInput.select();
+      shareInput.value = url.href; shareInput.hidden = false;
+      // An asynchronous permission failure must not interrupt a reader who moved on.
+      if (document.activeElement === focusAtRequest) {
+        shareInput.focus(); shareInput.select();
+      }
       shareStatus.textContent = "自动复制失败，请手动复制下方链接。";
     }
   });
-  window.addEventListener("popstate", restoreURL);
+  window.addEventListener("popstate", () => {
+    // Rendering may hide or disable the focused control as well as a result.
+    const previous = document.activeElement;
+    const first = restoreURL();
+    if (previous === shareInput && shareInput.hidden) document.getElementById("share").focus();
+    else if (previous?.disabled || previous?.closest("[hidden]")) (first?.querySelector("h3 a") || query).focus();
+  });
+  // Keep ordinary character keys available for reading and the browser's Quick Find.
   document.addEventListener("keydown", event => {
-    if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        !event.target.closest("input, textarea, select, [contenteditable]")) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (event.key === "/" && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]")) {
       event.preventDefault(); query.focus();
     }
   });

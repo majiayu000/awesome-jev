@@ -12,6 +12,44 @@ import build_site
 
 
 class CatalogExportTests(unittest.TestCase):
+    def test_category_headings_use_visible_atx_titles(self):
+        def render(heading):
+            fixture = {
+                "README_zh.md": "", "llms.txt": "",
+                "FULL.md": f'<a id="official"></a>\n{heading}\n'
+                           '| Guide | Example. | [Docs](https://example.test/docs) |\n',
+            }
+            with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+                return build_site.build()
+
+        for heading, expected in (("## SDK ###", "SDK"), ("  ##\tC#\t## \t", "C#"),
+                                  ("## C##", "C##"), ("## Tools # today", "Tools # today")):
+            with self.subTest(heading=heading):
+                outputs = render(heading)
+                rows = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(rows[0]["category"], expected)
+                self.assertIn(f"<h1>{expected}</h1>", outputs["categories/official.html"])
+                self.assertIn(f'<option value="official">{expected}</option>', outputs["index.html"])
+        with self.assertRaisesRegex(ValueError, "Missing category title: official"):
+            render("## ###")
+
+    def test_category_title_preserves_literal_backslashes(self):
+        for label in (r"Windows C:\Tools", r"CLI bin\new", r"Formats \1 & CSV"):
+            with self.subTest(label=label):
+                fixture = {
+                    "README_zh.md": "", "llms.txt": "",
+                    "FULL.md": (f'<a id="official"></a>\n## {label}\n'
+                                '| Guide | Example. | [Docs](https://example.test/docs) |\n'),
+                }
+                with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+                    outputs = build_site.build()
+                page = outputs["categories/official.html"]
+                rendered = label.replace("&", "&amp;")
+                self.assertIn(f"<title>Jev {rendered} — Awesome Jev</title>", page)
+                self.assertIn(f'property="og:title" content="Jev {rendered} — Awesome Jev"', page)
+                rows = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(rows[0]["category"], label)
+
     def test_bracketed_pick_labels_supply_translations_and_coverage(self):
         # A resource name can contain literal brackets (nested or escaped).
         # A subsequent link or an unnamed item is not a curated primary pick.
@@ -45,6 +83,64 @@ class CatalogExportTests(unittest.TestCase):
                 self.assertNotIn("无名说明", outputs[name])
         self.assertEqual(build_site.chinese_descriptions(readme),
                          {urls[key]: summary for key, summary in summaries.items()})
+
+    def test_unicode_separators_remain_inside_catalog_text(self):
+        url = "https://example.test/guide"
+        for separator in ("\u2028", "\u2029", "\u0085", " "):
+            for field in ("description", "description_zh"):
+                with self.subTest(separator=separator, field=field):
+                    summary = "Before" + (separator if field == "description" else " ") + "After"
+                    translated = "翻译" + (separator if field == "description_zh" else " ") + "文本"
+                    fixture = {
+                        "README_zh.md": f"- [Guide]({url}) - {translated}\n",
+                        "FULL.md": (
+                            '<a id="official"></a>\n\n## Official\n\n'
+                            "| 项目或资源 | 说明 | 链接 |\n"
+                            "| --- | --- | --- |\n"
+                            f"| Guide | {summary} | [Docs]({url}) |\n"
+                        ),
+                        "llms.txt": "",
+                    }
+                    with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+                        outputs = build_site.build()
+                    rows = json.loads(outputs["data/catalog.json"])["resources"]
+                    self.assertEqual(len(rows), 1)
+                    self.assertEqual(rows[0]["description"], summary)
+                    self.assertEqual(rows[0]["description_zh"], translated)
+                    for page in ("index.html", "categories/official.html"):
+                        self.assertIn(f"<p>{summary}</p>", outputs[page])
+                        self.assertIn(f'<p class="resource-zh" lang="zh-CN">{translated}</p>', outputs[page])
+
+    def test_markdown_line_endings_preserve_catalog_output(self):
+        fixture = {
+            "README_zh.md": "- [Guide](https://example.test/guide) - 翻译\n  文本\n",
+            "FULL.md": (
+                '<a id="official"></a>\n\n## Official\n\n'
+                "| 项目或资源 | 说明 | 链接 |\n"
+                "| --- | --- | --- |\n"
+                "| Guide | Before After | [Docs](https://example.test/guide) |\n"
+                "\n~~~\n"
+                "| Example | Hidden | [Example](https://example.test/example) |\n"
+                "~~~\n\n"
+                "<pre>\n"
+                "| Example | Hidden | [Example](https://example.test/example) |\n"
+                "</pre>\n"
+            ),
+            "llms.txt": "",
+        }
+        expected = None
+        for ending in ("\n", "\r\n", "\r"):
+            with self.subTest(ending=ending):
+                current = {name: text.replace("\n", ending) for name, text in fixture.items()}
+                with patch.object(Path, "read_text", lambda path, *, encoding: current[path.name]):
+                    outputs = build_site.build()
+                rows = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["description_zh"], "翻译 文本")
+                if expected is None:
+                    expected = outputs
+                else:
+                    self.assertEqual(outputs, expected)
 
     def test_cli_publishes_curated_records_and_checks_for_drift(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -47,6 +47,24 @@ class CatalogFenceTests(unittest.TestCase):
                     self.assertNotIn('https://example.org/example', page)
                     self.assertNotIn('https://example.org/still-example', page)
 
+    def test_list_item_fences_keep_examples_out_and_following_categories_in(self):
+        header = '| 项目或资源 | 说明 | 链接 |\n| --- | --- | --- |\n'
+        def row(name):
+            return f'| {name} | Fixture. | [Docs](https://example.test/{name}) |\n'
+        for marker, fence, close in (('- ', '```', True), ('1. ', '~~~~', True),
+                                     ('+ ', '~~~', False)):
+            with self.subTest(marker=marker, fence=fence, close=close):
+                indent = ' ' * len(marker)
+                sample = marker + fence + 'markdown\n' + indent + row('draft')
+                if close:
+                    sample += indent + fence + '\n'
+                catalog = ('<a id="official"></a>\n## Official\n\n' + header + row('first')
+                           + '\n' + sample + '\n<a id="apps"></a>\n## Apps\n\n' + header + row('last'))
+                pages = self.build(catalog, '', expected_names=['first', 'last'])
+                self.assertIn('https://example.test/first', pages['categories/official.html'])
+                self.assertIn('https://example.test/last', pages['categories/apps.html'])
+                self.assertNotIn('https://example.test/draft', pages['index.html'])
+
     def test_fenced_translation_does_not_override_real_description(self):
         url = 'https://example.org/handbook'
         catalog = (f'<a id="official"></a>\n## Official\n'

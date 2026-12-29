@@ -211,6 +211,21 @@ class RepositoryLinkTests(unittest.TestCase):
             'README.md: missing target manual_(cli).md',
         })
 
+    def test_bare_destinations_use_ascii_delimiters(self):
+        for sep in ('\u00a0', '\u3000'):
+            name = f'guide{sep}notes.md'
+            with self.subTest(name=name):
+                link = f'[guide]({name})'
+                ok = self.check(link, {name: '# Guide'})
+                self.assertEqual(ok.returncode, 0, ok.stderr)
+                missing = self.check(link)
+                self.assertNotEqual(missing.returncode, 0)
+                self.assertEqual(missing.stderr.strip(), f'README.md: missing target {name}')
+        for sep in (' ', '\t', '\x01', '\x7f'):
+            with self.subTest(sep=sep):
+                result = self.check(f'[plain text](not{sep}a-link.md)')
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_bare_destinations_decode_markdown_punctuation(self):
         # CommonMark backslash escapes apply to ASCII punctuation in bare
         # destinations, not just parentheses or backslashes.

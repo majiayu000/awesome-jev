@@ -4,7 +4,7 @@ import html
 import json
 import re
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from markdown_destination import link_destination
 
@@ -90,8 +90,21 @@ def catalog_links(text):
 def prose_lines(markdown):
     """Yield top-level lines outside code fences, preformatted examples and comments."""
     fence = None
+    item_fence = None
     in_comment = in_pre = False
-    for line in markdown.splitlines():
+    # Markdown lines end at CR, LF or CRLF, not Unicode text separators.
+    for line in re.split(r'\r\n?|\n', markdown):
+        if item_fence is not None:
+            # A list-contained fence ends at its closing delimiter or at the
+            # end of its list item. Reprocess a dedented line at document scope.
+            indent, delimiter = item_fence
+            expanded = line.expandtabs(4)
+            if not expanded.strip(' ') or expanded.startswith(' ' * indent):
+                closing = re.fullmatch(r' {0,3}(`+|~+) *', expanded[indent:])
+                if closing and closing[1].startswith(delimiter):
+                    item_fence = None
+                continue
+            item_fence = None
         if in_pre:
             in_pre = '</pre>' not in line.lower()
             continue
@@ -111,6 +124,13 @@ def prose_lines(markdown):
         elif match and (match[1][0] == '~' or '`' not in match[2]):
             yield ''  # A fenced block also ends a table.
             fence = match[1]
+        elif item := re.fullmatch(r'( {0,3}(?:[-+*]|[0-9]{1,9}[.)]) {1,4})(`{3,}|~{3,})(.*)',
+                                  line.expandtabs(4)):
+            if item[2][0] == '~' or '`' not in item[3]:
+                yield ''
+                item_fence = len(item[1]), item[2]
+            else:
+                yield line
         else:
             yield line
 
@@ -212,19 +232,31 @@ def resource_host(url):
 
 
 def translation_key(url):
-    """Match web schemes and DNS hostnames case-insensitively for translations."""
+    """Return the shared identity key for translations and primary resources."""
     origin = re.match(r'(https?)://([^/?#]+)', url, re.ASCII | re.IGNORECASE)
     if not origin:
         return None
     scheme, authority = origin.groups()
     # Fold ASCII DNS names only; other authority forms can contain case-sensitive
-    # text (for example an IPv6 zone ID). Leave any explicit port unchanged.
+    # text (for example an IPv6 zone ID).
     if re.fullmatch(r'[A-Za-z0-9.-]+(?::[0-9]+)?', authority):
         authority = authority.lower()
+    default_port = '443' if scheme.lower() == 'https' else '80'
+    explicit = re.fullmatch(r'([^][:@\s]+|\[[^][\s]+\]):0*' + default_port, authority)
+    if explicit:
+        try:
+            resource_host(url)
+        except ValueError:
+            pass  # Keep malformed authorities distinct.
+        else:
+            authority = explicit[1]
     suffix = url[origin.end():]
     # A bare origin has the same root path as '/', including before '?' or '#'.
     if not suffix.startswith('/'):
         suffix = '/' + suffix
+    # UTF-8 HTML links serialize non-ASCII path, query and fragment text as escapes.
+    # Preserve existing escapes and all ASCII delimiters, including encoded slashes.
+    suffix = re.sub(r'[^\x00-\x7f]+', lambda match: quote(match[0], safe=''), suffix)
     return f'{scheme.lower()}://{authority}{suffix}'
 
 
@@ -341,14 +373,15 @@ def build():
         elif re.fullmatch(r' {0,3}#(?:[ \t]+.*)?', line):
             # A document-level heading ends any preceding category or pending anchor.
             pending_id = category_id = ''
-        elif match := re.fullmatch(r' {0,3}##(?:[ \t]+(.*))?', line):
+        elif match := re.fullmatch(r' {0,3}##([ \t].*)?', line):
             # Each level-two heading starts a fresh section. An ordinary prose
             # section is fine, but its rows must not inherit the previous page.
             category_id, pending_id = pending_id, ''
             if category_id:
                 if category_id in categories:
                     raise ValueError(f'Duplicate category id: {category_id}')
-                category = (match[1] or '').strip()
+                # ATX closing hashes are markup only after a space or tab.
+                category = re.sub(r'[ \t]+#+[ \t]*$', '', match[1] or '').strip()
                 if not category:
                     raise ValueError(f'Missing category title: {category_id}')
                 categories[category_id] = category
@@ -371,10 +404,13 @@ def build():
             primary = links[0][1]
             domain = resource_host(primary)
             source = f'{name} ({category_id})'
-            if primary in primary_sources:
+            # The same DNS origin can be written with different case or an omitted root slash.
+            # Preserve the submitted URL in cards, diagnostics and JSON.
+            primary_key = translation_key(primary) or primary
+            if primary_key in primary_sources:
                 raise ValueError(f'Duplicate primary resource URL: {primary}: '
-                                 f'{primary_sources[primary]} and {source}')
-            primary_sources[primary] = source
+                                 f'{primary_sources[primary_key]} and {source}')
+            primary_sources[primary_key] = source
             for _, url in links[1:]:
                 resource_host(url)
             # Secondary links can be shared documentation or an upstream project.
@@ -416,12 +452,12 @@ def build():
         title = f'Jev {label} — Awesome Jev'
         description = CATEGORY_INTROS[key]
         canonical = SITE + f'categories/{key}.html'
-        category_head = re.sub(r'<title>.*?</title>', f'<title>{html.escape(title)}</title>', head)
+        category_head = re.sub(r'<title>.*?</title>', lambda _: f'<title>{html.escape(title)}</title>', head)
         for attribute, value in [('name="description"', description), ('property="og:title"', title), ('property="og:description"', description), ('name="twitter:title"', title), ('name="twitter:description"', description)]:
             category_head = re.sub(f'(<meta {attribute} content=")[^"]*(")', lambda m: m[1] + html.escape(value, quote=True) + m[2], category_head)
         category_head = category_head.replace(f'rel="canonical" href="{SITE}"', f'rel="canonical" href="{canonical}"').replace(f'property="og:url" content="{SITE}"', f'property="og:url" content="{canonical}"')
-        category_head = category_head.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="./"', 'href="../"').replace('href="#featured"', 'href="../#featured"').replace('href="#learn"', 'href="../#learn"')
-        intro = f'<section class="category-intro shell"><a class="text-link" href="../#resources">← 返回完整目录</a><p class="eyebrow">EXPLORE JEV</p><h1>{html.escape(label)}</h1><p>{html.escape(description)}</p></section>'
+        category_head = category_head.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="index.html"', 'href="../index.html"').replace('href="#featured"', 'href="../index.html#featured"').replace('href="#learn"', 'href="../index.html#learn"')
+        intro = f'<section class="category-intro shell"><a class="text-link" href="../index.html#resources">← 返回完整目录</a><p class="eyebrow">EXPLORE JEV</p><h1>{html.escape(label)}</h1><p>{html.escape(description)}</p></section>'
         category_catalog = catalog.replace('找到你需要的下一步。', '浏览本分类资源。')
         # The page is already scoped. Keep the select for the shared script, outside the tab order.
         category_catalog = category_catalog.replace('class="mobile-category"', 'hidden')
@@ -462,7 +498,7 @@ TEMPLATE = '''<!doctype html>
 </head>
 <body>
 <a class="skip" href="#resources">跳至资源目录</a>
-<header class="site-header shell"><a class="brand" href="./" aria-label="Awesome Jev 首页"><span class="brand-mark" aria-hidden="true">j/</span><span>awesome jev<small>A COMMUNITY FIELD GUIDE</small></span></a><nav aria-label="主导航"><a href="#featured">精选</a><a href="#resources">目录</a><a href="#learn">入门</a><a href="https://github.com/majiayu000/awesome-jev/blob/main/README.md" lang="en">EN</a></nav><a class="github-link" href="https://github.com/majiayu000/awesome-jev">GitHub <span>↗</span></a></header>
+<header class="site-header shell"><a class="brand" href="index.html" aria-label="Awesome Jev 首页"><span class="brand-mark" aria-hidden="true">j/</span><span>awesome jev<small>A COMMUNITY FIELD GUIDE</small></span></a><nav aria-label="主导航"><a href="#featured">精选</a><a href="#resources">目录</a><a href="#learn">入门</a><a href="https://github.com/majiayu000/awesome-jev/blob/main/README.md" lang="en">EN</a></nav><a class="github-link" href="https://github.com/majiayu000/awesome-jev">GitHub <span>↗</span></a></header>
 <main>
 <section class="hero shell" aria-labelledby="hero-title">
 <div class="hero-copy"><p class="eyebrow"><span class="live-dot"></span> THE JEV EXPLORER</p><h1 id="hero-title">从一次判断，<br>到一个<span>项目。</span></h1><p class="hero-description">Jev 的开源项目、SDK、教程与评测。<br>发现一个思路，找到工具，开始动手。</p><form id="hero-search" class="hero-search" role="search" hidden><label class="sr-only" for="hero-q">搜索 Jev 项目与资源</label><span aria-hidden="true">⌕</span><input id="hero-q" type="search" placeholder="搜索工具、SDK 或使用场景…" autocomplete="off"><button type="submit" aria-label="搜索资源">→</button></form><div class="hero-actions"><a class="button primary" href="#resources">探索资源目录 <span>↗</span></a><a class="text-link" href="#learn">第一次了解 Jev？ <span>→</span></a></div><div class="hero-footnote"><span class="asterisk" aria-hidden="true">✳</span><p>围绕 TypeSafe System One 整理<br><span>社区维护 · 中英文入门</span></p></div></div>
@@ -476,7 +512,7 @@ __TOPIC_STRIP__
 <article class="feature-card router-card"><div class="feature-visual" aria-hidden="true"><span class="route-glyph"><i></i><i></i><i></i></span><span class="visual-caption">FIND THE RIGHT ROUTE</span><span class="visual-index">03</span></div><div class="feature-body"><p class="eyebrow">AGENTS / ROUTING</p><h3>jev-router</h3><p>为 Claude Code 和 Codex 的任务选择模型，需要 Jev 密钥与对应 CLI。</p><div class="feature-links"><a href="https://github.com/gargpratyush/jev-router">探索项目 ↗</a></div></div></article>
 </div><p class="featured-review">2026-09-20 已核对首页四个仓库的状态与接入要求。<a href="https://github.com/majiayu000/awesome-jev/blob/main/guides/featured-review.md">查看核对记录与未验证部分 ↗</a></p></section>
 <section id="resources" class="catalog-section" aria-labelledby="catalog-title"><div class="shell"><div class="section-heading"><div><p class="eyebrow">THE RESOURCE INDEX</p><h2 id="catalog-title">找到你需要的下一步。</h2></div><p class="section-caption">项目、工具、教程与文章<br>原始链接，按用途整理。</p></div>
-<div class="catalog-main"><div id="filters" class="catalog-controls" hidden><label class="search-label" for="q"><span class="sr-only">搜索资源</span><span class="search-symbol" aria-hidden="true">⌕</span><input id="q" aria-describedby="search-help" type="search" placeholder="搜索名称、用途或链接…" autocomplete="off"><kbd aria-hidden="true">/</kbd></label><label class="mobile-category" for="category"><span class="sr-only">分类</span><select id="category"><option value="">全部分类</option>__CATEGORY_OPTIONS__</select></label><button id="reset" class="reset" type="button">重置 ↺</button></div><p id="search-help" class="search-help">支持中文与多关键词，例如：浏览器 DOM。</p><div class="catalog-status"><p id="status" role="status" aria-live="polite">全部资源</p><div class="catalog-actions"><button id="share" type="button" hidden>复制筛选链接 ↗</button><div class="view-switch" id="view-switch" role="group" aria-label="目录显示方式" hidden><button type="button" data-view="grid" aria-pressed="true">▦ 卡片</button><button type="button" data-view="list" aria-pressed="false">☰ 列表</button></div></div></div><p id="share-status" role="status" aria-live="polite"></p><input id="share-url" aria-label="当前筛选链接" readonly hidden><div class="category-buttons" id="category-buttons" role="group" aria-label="按类别筛选" hidden><button type="button" data-category="" aria-pressed="true">全部分类</button>__CATEGORY_BUTTONS__</div>
+<div class="catalog-main"><div id="filters" class="catalog-controls" hidden><label class="search-label" for="q"><span class="sr-only">搜索资源</span><span class="search-symbol" aria-hidden="true">⌕</span><input id="q" aria-describedby="search-help" aria-keyshortcuts="Control+/" type="search" placeholder="搜索名称、用途或链接…" autocomplete="off"><kbd aria-hidden="true">Ctrl+/</kbd></label><label class="mobile-category" for="category"><span class="sr-only">分类</span><select id="category"><option value="">全部分类</option>__CATEGORY_OPTIONS__</select></label><button id="reset" class="reset" type="button">重置 ↺</button></div><p id="search-help" class="search-help">支持中文与多关键词，例如：浏览器 DOM。</p><div class="catalog-status"><p id="status" role="status" aria-live="polite">全部资源</p><div class="catalog-actions"><button id="share" type="button" hidden>复制筛选链接 ↗</button><div class="view-switch" id="view-switch" role="group" aria-label="目录显示方式" hidden><button type="button" data-view="grid" aria-pressed="true">▦ 卡片</button><button type="button" data-view="list" aria-pressed="false">☰ 列表</button></div></div></div><p id="share-status" role="status" aria-live="polite"></p><input id="share-url" aria-label="当前筛选链接" readonly hidden><div class="category-buttons" id="category-buttons" role="group" aria-label="按类别筛选" hidden><button type="button" data-category="" aria-pressed="true">全部分类</button>__CATEGORY_BUTTONS__</div>
 __CATEGORY_DIRECTORY__<noscript><p>下方可直接阅读全部资源。启用 JavaScript 后可搜索、分类和翻页。</p></noscript><div id="grid" class="resource-list" data-view="grid">__RESOURCE_CARDS__</div><div id="empty" class="empty-state" hidden><span aria-hidden="true">∅</span><h3>暂时没有找到。</h3><p>试试项目英文名、相关用途，或重置筛选。</p><button type="button" id="empty-reset">重新浏览全部资源 ↗</button></div><nav id="pagination" class="pagination" aria-label="资源分页" hidden><button type="button" id="page-prev">← 上一页</button><span id="page-status" aria-live="polite"></span><button type="button" id="page-next">下一页 →</button></nav><p class="catalog-footnote">部分项目补充了中文用途说明，原始描述保留供对照。<a href="https://github.com/majiayu000/awesome-jev/blob/main/catalog/FULL.md">在 GitHub 阅读完整目录 ↗</a></p></div></div></section>
 <section id="learn" class="learning shell" aria-labelledby="learn-title"><figure class="learning-art"><img src="assets/evaluation-study.webp" alt="金属平衡杆、陶瓷阶梯与琥珀色校准块组成的评估概念插画" width="1672" height="941" loading="lazy"><figcaption>STUDY 02 / MEASURE, THEN DECIDE</figcaption></figure><div class="learning-copy"><p class="eyebrow">UNDERSTAND BEFORE YOU BUILD</p><h2 id="learn-title">先动手，<br>也要看清边界。</h2><p>Jev 可以选择选项、打分和判断条件。输出格式正确，并不意味着判断一定正确。</p><div class="reading-list"><a href="https://docs.typesafe.ai/"><span>01</span><div><h3>认识 Jev</h3><p>官方文档、接口说明与快速入门</p></div><b>↗</b></a><a href="https://github.com/majiayu000/awesome-jev/blob/main/examples/README.md#中文"><span>02</span><div><h3>试一个实际用途</h3><p>运行离线工单示例，再按需接入 API</p></div><b>↗</b></a><a href="https://github.com/majiayu000/awesome-jev/blob/main/taxonomy/critique-limits.md"><span>03</span><div><h3>记录结果，也记录错误</h3><p>能力局限、评测方法与使用注意事项</p></div><b>↗</b></a></div>
 <h3>先运行一个离线工单示例</h3>

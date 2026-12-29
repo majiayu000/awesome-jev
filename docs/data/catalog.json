@@ -39,10 +39,6 @@
           "url": "https://docs.typesafe.ai"
         },
         {
-          "label": "网站",
-          "url": "https://docs.typesafe.ai/"
-        },
-        {
           "label": "文档索引",
           "url": "https://docs.typesafe.ai/llms.txt"
         }
@@ -157,10 +153,6 @@
         {
           "label": "网站",
           "url": "https://evals.typesafe.ai"
-        },
-        {
-          "label": "网站",
-          "url": "https://evals.typesafe.ai/"
         }
       ]
     },
@@ -186,10 +178,14 @@
       "category": "官方资料",
       "name": "Jev 1.13 jaggedness",
       "description": "TypeSafe’s documented limitations for Jev 1.13. This report does not evaluate later releases.",
-      "description_zh": null,
+      "description_zh": "Jev 1.13 的已知限制与使用注意事项。",
       "links": [
         {
-          "label": "网站",
+          "label": "Markdown",
+          "url": "https://docs.typesafe.ai/model-jaggedness/jev-1.13.md"
+        },
+        {
+          "label": "网页版",
           "url": "https://docs.typesafe.ai/model-jaggedness/jev-1.13"
         }
       ]
@@ -303,19 +299,6 @@
         {
           "label": "网站",
           "url": "https://docs.typesafe.ai/sdk/python"
-        }
-      ]
-    },
-    {
-      "category_id": "official",
-      "category": "官方资料",
-      "name": "Jaggedness jev-1.13",
-      "description": "官方失败模式 — 必读",
-      "description_zh": "Jev 1.13 的已知限制与使用注意事项。",
-      "links": [
-        {
-          "label": "网站",
-          "url": "https://docs.typesafe.ai/model-jaggedness/jev-1.13.md"
         }
       ]
     },

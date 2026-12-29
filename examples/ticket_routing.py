@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from decimal import Decimal
+from fractions import Fraction
 from http.client import HTTPException
 import json
 import math
@@ -92,7 +93,9 @@ def propose_queue(response: Any, threshold: float) -> dict[str, str]:
         return fallback
     if not all(unit_interval(value) for value in probabilities.values()):
         return fallback
-    if not math.isclose(sum(probabilities.values()), 1.0, abs_tol=0.001):
+    # Sum the displayed decimal probabilities exactly at the inclusive rounding boundary.
+    total = sum(Fraction(str(value)) for value in probabilities.values())
+    if abs(total - 1) > Fraction(1, 1000):
         return fallback
     top = max(probabilities.values())
     if probabilities[choice] != top:
@@ -169,8 +172,11 @@ def print_report(report: dict[str, Any]) -> None:
     encoding = getattr(sys.stdout, "encoding", None)
     if encoding and not text.isascii():
         try:
-            text.encode(encoding)
-        except UnicodeEncodeError:
+            # Some legacy codecs encode different characters to the same bytes.
+            lossless = text.encode(encoding).decode(encoding) == text
+        except UnicodeError:
+            lossless = False
+        if not lossless:
             text = json.dumps(report, indent=2, allow_nan=False)
     print(text)
 
@@ -196,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         invalid_response = proposal["reason"] == "invalid_response"
         print_report({
             "mode": "live_api" if args.live else "demo_fixture_not_a_model_result",
+            "requested_model": payload["model"] if args.live else None,
             "threshold": args.threshold,
             "answers": None if invalid_response else response["answers"],
             "proposal": proposal,
@@ -206,7 +213,8 @@ def main(argv: list[str] | None = None) -> int:
         reason = f"http_{exc.code}"
     except (error.URLError, TimeoutError, OSError, HTTPException):
         reason = "network_or_timeout"
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, RecursionError):
+        # Deeply nested provider JSON can exceed decoder or report encoder limits.
         reason = "configuration_or_response_error"
     # Do not print credentials, request headers, ticket text or provider error bodies.
     print(json.dumps({"queue": "human_review", "reason": reason}), file=sys.stderr)

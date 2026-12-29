@@ -146,6 +146,18 @@ class RoutingTests(unittest.TestCase):
                         self.assertEqual(report["proposal"]["queue"], queue)
                         self.assertEqual(errors.getvalue(), "")
 
+    def test_encodable_legacy_aliases_do_not_corrupt_live_report(self):
+        for encoding in ("shift_jis", "euc_jp", "utf-8"):
+            for value in ("¥100", "¥n", "‾"):
+                with self.subTest(encoding=encoding, value=value):
+                    self.response["answers"]["frustration"]["note"] = value
+                    raw = io.BytesIO()
+                    with io.TextIOWrapper(raw, encoding=encoding, write_through=True) as stream, \
+                            patch.object(demo, "call_api", return_value=self.response), redirect_stdout(stream):
+                        self.assertEqual(demo.main(["--live"]), 0)
+                        report = json.loads(raw.getvalue().decode(encoding))
+                    self.assertEqual(report["answers"], self.response["answers"])
+
     def test_unknown_choice_abstains(self):
         for choice in ("refund_money", [], None):
             self.answer["choice"] = choice
@@ -183,6 +195,26 @@ class RoutingTests(unittest.TestCase):
                     self.assertEqual(json.loads(output.getvalue())["proposal"],
                                      {"queue": "human_review", "reason": "invalid_response"})
                     self.assertEqual(errors.getvalue(), "")
+
+    def test_cli_accepts_only_totals_within_the_inclusive_decimal_tolerance(self):
+        # A single small reported probability varies; the .9 winner and .85
+        # confidence stay consistent. Exercise the full CLI with mocked transport.
+        for tail, valid in ((0.04899999999999999, False), (0.049, True),
+                            (0.04900000000000001, True), (0.05, True),
+                            (0.05099999999999999, True), (0.051, True),
+                            (0.05100000000000001, False)):
+            with self.subTest(tail=tail):
+                self.answer["probabilities"]["other"] = tail
+                wire = json.dumps(self.response).encode("utf-8")
+                with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                        patch.object(demo.request, "build_opener") as opener, \
+                        redirect_stdout(io.StringIO()) as output:
+                    opener.return_value.open.return_value.__enter__.return_value.read.return_value = wire
+                    self.assertEqual(demo.main(["--live"]), 0 if valid else 2)
+                    opener.return_value.open.assert_called_once()
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["proposal"]["queue"], "billing" if valid else "human_review")
+                self.assertEqual(report["answers"], self.response["answers"] if valid else None)
 
     def test_choice_must_match_distribution_maximum(self):
         self.answer["choice"] = "technical"
@@ -260,6 +292,21 @@ class RoutingTests(unittest.TestCase):
                     redirect_stdout(io.StringIO()):
                 self.assertEqual(demo.main(["--live", *flags]), 0)
                 self.assertEqual(api.call_args.args[0]["model"], expected)
+
+    def test_report_records_the_requested_model_only_for_live_runs(self):
+        for flags, expected in (([], None), (["--live"], "jev-latest"),
+                                (["--live", "--model", "synthetic-pinned"], "synthetic-pinned")):
+            with self.subTest(flags=flags), patch.object(demo, "call_api", return_value=self.response) as api, \
+                    redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(demo.main(flags), 0)
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["requested_model"], expected)
+                self.assertEqual(report["proposal"]["queue"], "billing")
+                if expected is None:
+                    api.assert_not_called()
+                else:
+                    api.assert_called_once()
+                    self.assertEqual(api.call_args.args[0]["model"], report["requested_model"])
 
     def test_demo_rejects_custom_ticket(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -410,6 +457,20 @@ class RoutingTests(unittest.TestCase):
                     self.assertEqual(json.loads(errors.getvalue()), {
                         "queue": "human_review", "reason": "configuration_or_response_error",
                     })
+
+    def test_decoder_or_report_recursion_abstains_without_traceback(self):
+        # Interpreter recursion limits differ. Inject the failure at the
+        # actual decoder/encoder boundaries instead of assuming a fixed depth.
+        for boundary in ("call_api", "print_report"):
+            with self.subTest(boundary=boundary), \
+                    patch.object(demo, boundary, side_effect=RecursionError("synthetic limit")), \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                args = ["--live"] if boundary == "call_api" else []
+                self.assertEqual(demo.main(args), 2)
+                self.assertEqual(output.getvalue(), "")
+                self.assertEqual(json.loads(errors.getvalue()), {
+                    "queue": "human_review", "reason": "configuration_or_response_error",
+                })
 
     def test_redirects_are_refused(self):
         self.assertIsNone(demo.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.org"))
