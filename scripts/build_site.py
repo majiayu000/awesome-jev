@@ -90,9 +90,21 @@ def catalog_links(text):
 def prose_lines(markdown):
     """Yield top-level lines outside code fences, preformatted examples and comments."""
     fence = None
+    item_fence = None
     in_comment = in_pre = False
     # Markdown lines end at CR, LF or CRLF, not Unicode text separators.
     for line in re.split(r'\r\n?|\n', markdown):
+        if item_fence is not None:
+            # A list-contained fence ends at its closing delimiter or at the
+            # end of its list item. Reprocess a dedented line at document scope.
+            indent, delimiter = item_fence
+            expanded = line.expandtabs(4)
+            if not expanded.strip(' ') or expanded.startswith(' ' * indent):
+                closing = re.fullmatch(r' {0,3}(`+|~+) *', expanded[indent:])
+                if closing and closing[1].startswith(delimiter):
+                    item_fence = None
+                continue
+            item_fence = None
         if in_pre:
             in_pre = '</pre>' not in line.lower()
             continue
@@ -112,6 +124,13 @@ def prose_lines(markdown):
         elif match and (match[1][0] == '~' or '`' not in match[2]):
             yield ''  # A fenced block also ends a table.
             fence = match[1]
+        elif item := re.fullmatch(r'( {0,3}(?:[-+*]|[0-9]{1,9}[.)]) {1,4})(`{3,}|~{3,})(.*)',
+                                  line.expandtabs(4)):
+            if item[2][0] == '~' or '`' not in item[3]:
+                yield ''
+                item_fence = len(item[1]), item[2]
+            else:
+                yield line
         else:
             yield line
 
