@@ -213,7 +213,8 @@ def main(argv: list[str] | None = None) -> int:
         reason = f"http_{exc.code}"
     except (error.URLError, TimeoutError, OSError, HTTPException):
         reason = "network_or_timeout"
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, RecursionError):
+        # Deeply nested provider JSON can exceed decoder or report encoder limits.
         reason = "configuration_or_response_error"
     # Do not print credentials, request headers, ticket text or provider error bodies.
     print(json.dumps({"queue": "human_review", "reason": reason}), file=sys.stderr)
