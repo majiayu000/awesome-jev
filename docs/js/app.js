@@ -37,7 +37,7 @@
   function isPreviewHost(hostname) {
     const host = hostname.toLowerCase().replace(/\.$/, "");
     return host === "localhost" || host.endsWith(".localhost") ||
-      /^127\.\d+\.\d+\.\d+$/.test(host) || host === "[::1]";
+      /^127\.\d+\.\d+\.\d+$/.test(host) || host === "[::1]" || host === "0.0.0.0" || host === "[::]";
   }
 
   function shareURL() {
