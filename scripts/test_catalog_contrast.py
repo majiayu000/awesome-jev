@@ -47,3 +47,12 @@ class CatalogContrastTests(unittest.TestCase):
                                       luminance(color(surface, "background"))], reverse=True)
                 ratio = (light + 0.05) / (dark + 0.05)
                 self.assertGreaterEqual(ratio, 4.5, f"{text} on {surface}: {ratio:.2f}:1")
+
+    def test_footer_keyboard_focus_outline_on_dark_background(self):
+        footer = declarations(".site-footer")
+        tokens = {**declarations(":root"), **footer}
+        outline = declarations("a:focus-visible")["outline"].split()[-1]
+        token = re.fullmatch(r"var\((--[\w-]+)\)", outline)
+        focus = tokens[token[1]] if token else outline
+        light, dark = sorted((luminance(focus), luminance(footer["background"])), reverse=True)
+        self.assertGreaterEqual((light + 0.05) / (dark + 0.05), 3.0)

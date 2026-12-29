@@ -6,7 +6,7 @@ Python 3.10+. This program prints a proposed queue; it does not act on a ticket.
 from __future__ import annotations
 
 import argparse
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from http.client import HTTPException
 import json
@@ -165,6 +165,10 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
     return result
 
 
+class ReportOutputError(Exception):
+    """The report was ready, but the output stream did not accept it."""
+
+
 def print_report(report: dict[str, Any]) -> None:
     text = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     # Check before writing: a replacement-mode stream can silently corrupt
@@ -178,7 +182,24 @@ def print_report(report: dict[str, Any]) -> None:
             lossless = False
         if not lossless:
             text = json.dumps(report, indent=2, allow_nan=False)
-    print(text)
+    try:
+        print(text, flush=True)
+    except OSError as exc:
+        raise ReportOutputError from exc
+
+
+def parse_threshold(text: str) -> float:
+    """Return the smallest reportable confidence that meets the supplied cutoff."""
+    try:
+        rounded = float(text)  # Also retain the CLI's existing numeric syntax.
+        exact = Decimal(text)
+    except (ValueError, InvalidOperation):
+        raise argparse.ArgumentTypeError("threshold must be a number from 0 to 1") from None
+    if not exact.is_finite() or not 0 <= exact <= 1:
+        raise argparse.ArgumentTypeError("threshold must be finite and between 0 and 1")
+    # Reported confidences are floats rendered as their shortest decimal form.
+    # Never lower a caller's minimum when mapping it onto that discrete set.
+    return math.nextafter(rounded, math.inf) if Decimal(str(rounded)) < exact else rounded
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -186,10 +207,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--live", action="store_true", help="Opt in to one potentially billable API call")
     parser.add_argument("--ticket", help="Synthetic/non-sensitive ticket; live mode only")
     parser.add_argument("--model", help="Live mode only: model to request (default: jev-latest)")
-    parser.add_argument("--threshold", type=float, default=0.65, help="Illustrative only, NOT a calibrated accuracy guarantee")
+    parser.add_argument("--threshold", type=parse_threshold, default=0.65, help="Illustrative only, NOT a calibrated accuracy guarantee")
     args = parser.parse_args(argv)
-    if not unit_interval(args.threshold):
-        parser.error("--threshold must be between 0 and 1 and finite")
     if args.ticket is not None and not args.live:
         parser.error("--ticket requires --live; demo mode uses one fixed synthetic fixture")
     if args.model is not None and not args.live:
@@ -208,6 +227,12 @@ def main(argv: list[str] | None = None) -> int:
             "proposal": proposal,
         })
         return 2 if invalid_response else 0
+    except ReportOutputError:
+        # Buffered stdout may still contain the failed write. In a standalone
+        # process, do not retry it at interpreter shutdown and mask exit code 2.
+        if __name__ == "__main__" and sys.stdout is sys.__stdout__:
+            sys.stdout = None
+        reason = "output_error"
     except error.HTTPError as exc:
         exc.close()
         reason = f"http_{exc.code}"

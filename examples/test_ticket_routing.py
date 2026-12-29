@@ -26,6 +26,18 @@ class RoutingTests(unittest.TestCase):
             with self.subTest(text_length=len(text)), self.assertRaises(ValueError):
                 demo.make_payload(text, "jev-latest")
 
+    def test_demo_output_write_or_flush_failure_is_reported(self):
+        for boundary in ("write", "flush"):
+            stream = MagicMock(wraps=io.StringIO())
+            stream.encoding = "utf-8"
+            getattr(stream, boundary).side_effect = OSError("synthetic output failure")
+            with self.subTest(boundary=boundary), redirect_stdout(stream), \
+                    redirect_stderr(io.StringIO()) as errors, patch.object(demo, "call_api") as api:
+                self.assertEqual(demo.main([]), 2)
+                self.assertEqual(json.loads(errors.getvalue()),
+                                 {"queue": "human_review", "reason": "output_error"})
+                api.assert_not_called()
+
     def test_demo_proposes_billing(self):
         self.assertEqual(demo.propose_queue(self.response, 0.65)["queue"], "billing")
 
@@ -258,6 +270,28 @@ class RoutingTests(unittest.TestCase):
         for value in (-0.1, 1.1, float("nan"), True):
             with self.assertRaises(ValueError):
                 demo.propose_queue(self.response, value)
+
+    def test_cli_validates_threshold_before_a_live_attempt(self):
+        for value in ("-1e-400", "1.0000000000000001", "NaN", "Infinity", "0__1"):
+            with self.subTest(value=value), patch.object(demo, "call_api") as api, \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    demo.main(["--live", "--threshold=" + value])
+                self.assertEqual(stopped.exception.code, 2)
+                api.assert_not_called()
+
+    def test_cli_does_not_round_a_minimum_below_the_requested_value(self):
+        for value, queue, effective in (
+                ("0.84999999999999999", "billing", 0.85),
+                ("0.85", "billing", 0.85),
+                ("0.85000000000000001", "human_review", 0.8500000000000001),
+                ("1e-400", "billing", 5e-324),
+                ("0", "billing", 0), ("1", "human_review", 1)):
+            with self.subTest(value=value), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(demo.main(["--threshold=" + value]), 0)
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["proposal"]["queue"], queue)
+                self.assertEqual(report["threshold"], effective)
 
     def test_demo_never_calls_api(self):
         with patch.object(demo, "call_api") as api, redirect_stdout(io.StringIO()) as output:

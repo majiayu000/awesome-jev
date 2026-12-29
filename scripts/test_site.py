@@ -94,15 +94,22 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(len(set(destinations)), len(destinations), row['name'])
 
     def test_categories_preserve_every_resource_once(self):
-        home = Counter(self.pages['index.html'].categories)
+        rows = json.loads(self.outputs['data/catalog.json'])['resources']
+        expected = Counter((row['category_id'], row['links'][0]['url']) for row in rows)
+
+        def resources(page):
+            return Counter((category, anchors[0][0]['href'])
+                           for category, anchors in zip(page.categories, page.card_anchors, strict=True))
+
+        self.assertEqual(resources(self.pages['index.html']), expected)
         categories = Counter()
         for name, page in self.pages.items():
             if name != 'index.html':
                 key = PurePosixPath(name).stem
                 self.assertTrue(page.categories)
                 self.assertEqual(set(page.categories), {key})
-                categories.update(page.categories)
-        self.assertEqual(categories, home)
+                categories.update(resources(page))
+        self.assertEqual(categories, expected)
 
     @unittest.skipUnless(shutil.which("node"), "Node is required to exercise the catalog JavaScript")
     def test_pagination_focus(self):

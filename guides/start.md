@@ -14,7 +14,7 @@ Questions in one request see the same state independently. Asking several questi
 
 ### 2. Run the first example
 
-Follow the [ticket-routing walkthrough](../examples/README.md#english). The first command works offline. Live mode is a separate, explicit opt-in. The example sends all three question types in one request, but only the department Choice controls the proposed queue. Frustration and urgency are printed for inspection, not used as autonomous action permissions.
+Follow the [ticket-routing walkthrough](../examples/README.md#english). The first command uses a fixed offline fixture. If you opt into live mode, it sends three questions in one request: Choice for department, Score for frustration, and Noul for urgency. Only the department Choice controls the proposed queue. Frustration and urgency are printed for inspection, not used as autonomous action permissions. Other question types, such as [Box in Jev 1.14](../updates/2026-10-15.md), are outside this text example.
 
 ```mermaid
 flowchart TD
@@ -54,7 +54,7 @@ The official [confidence documentation](https://docs.typesafe.ai/confidence) des
 
 ### 2. 跑通第一个例子
 
-打开[工单路由示例](../examples/README.md#中文)。先运行不需要密钥的离线模式，再显式启用真实 API。示例一次发送三种问题，但只有 department 的 Choice 用于队列建议；情绪评分和紧急概率只用于观察，不用于授权操作。
+打开[工单路由示例](../examples/README.md#中文)。第一条命令只读取固定的离线样例。显式启用在线模式后，示例才会在一次请求中发送三个问题：用 Choice 判断部门，用 Score 给情绪评分，用 Noul 判断是否紧急。只有部门判断用于队列建议；情绪评分和紧急概率只用于观察，不用于授权操作。[Jev 1.14 的 Box 题型](../updates/2026-10-15.md)不在这个文本示例的范围内。
 
 流程图见上方：演示数据或真实响应 → 校验 department → 打印建议，或回退到人工复核。任何路径都不会真的移动工单、退款或调用外部执行工具。
 
