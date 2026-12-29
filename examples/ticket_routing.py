@@ -165,6 +165,10 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
     return result
 
 
+class ReportOutputError(Exception):
+    """The report was ready, but the output stream did not accept it."""
+
+
 def print_report(report: dict[str, Any]) -> None:
     text = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     # Check before writing: a replacement-mode stream can silently corrupt
@@ -178,7 +182,10 @@ def print_report(report: dict[str, Any]) -> None:
             lossless = False
         if not lossless:
             text = json.dumps(report, indent=2, allow_nan=False)
-    print(text)
+    try:
+        print(text, flush=True)
+    except OSError as exc:
+        raise ReportOutputError from exc
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -208,12 +215,19 @@ def main(argv: list[str] | None = None) -> int:
             "proposal": proposal,
         })
         return 2 if invalid_response else 0
+    except ReportOutputError:
+        # Buffered stdout may still contain the failed write. In a standalone
+        # process, do not retry it at interpreter shutdown and mask exit code 2.
+        if __name__ == "__main__" and sys.stdout is sys.__stdout__:
+            sys.stdout = None
+        reason = "output_error"
     except error.HTTPError as exc:
         exc.close()
         reason = f"http_{exc.code}"
     except (error.URLError, TimeoutError, OSError, HTTPException):
         reason = "network_or_timeout"
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, RecursionError):
+        # Deeply nested provider JSON can exceed decoder or report encoder limits.
         reason = "configuration_or_response_error"
     # Do not print credentials, request headers, ticket text or provider error bodies.
     print(json.dumps({"queue": "human_review", "reason": reason}), file=sys.stderr)

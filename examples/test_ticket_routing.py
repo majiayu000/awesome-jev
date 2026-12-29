@@ -26,6 +26,18 @@ class RoutingTests(unittest.TestCase):
             with self.subTest(text_length=len(text)), self.assertRaises(ValueError):
                 demo.make_payload(text, "jev-latest")
 
+    def test_demo_output_write_or_flush_failure_is_reported(self):
+        for boundary in ("write", "flush"):
+            stream = MagicMock(wraps=io.StringIO())
+            stream.encoding = "utf-8"
+            getattr(stream, boundary).side_effect = OSError("synthetic output failure")
+            with self.subTest(boundary=boundary), redirect_stdout(stream), \
+                    redirect_stderr(io.StringIO()) as errors, patch.object(demo, "call_api") as api:
+                self.assertEqual(demo.main([]), 2)
+                self.assertEqual(json.loads(errors.getvalue()),
+                                 {"queue": "human_review", "reason": "output_error"})
+                api.assert_not_called()
+
     def test_demo_proposes_billing(self):
         self.assertEqual(demo.propose_queue(self.response, 0.65)["queue"], "billing")
 
@@ -457,6 +469,20 @@ class RoutingTests(unittest.TestCase):
                     self.assertEqual(json.loads(errors.getvalue()), {
                         "queue": "human_review", "reason": "configuration_or_response_error",
                     })
+
+    def test_decoder_or_report_recursion_abstains_without_traceback(self):
+        # Interpreter recursion limits differ. Inject the failure at the
+        # actual decoder/encoder boundaries instead of assuming a fixed depth.
+        for boundary in ("call_api", "print_report"):
+            with self.subTest(boundary=boundary), \
+                    patch.object(demo, boundary, side_effect=RecursionError("synthetic limit")), \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                args = ["--live"] if boundary == "call_api" else []
+                self.assertEqual(demo.main(args), 2)
+                self.assertEqual(output.getvalue(), "")
+                self.assertEqual(json.loads(errors.getvalue()), {
+                    "queue": "human_review", "reason": "configuration_or_response_error",
+                })
 
     def test_redirects_are_refused(self):
         self.assertIsNone(demo.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.org"))
