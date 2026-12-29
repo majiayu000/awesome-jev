@@ -271,6 +271,28 @@ class RoutingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 demo.propose_queue(self.response, value)
 
+    def test_cli_validates_threshold_before_a_live_attempt(self):
+        for value in ("-1e-400", "1.0000000000000001", "NaN", "Infinity", "0__1"):
+            with self.subTest(value=value), patch.object(demo, "call_api") as api, \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    demo.main(["--live", "--threshold=" + value])
+                self.assertEqual(stopped.exception.code, 2)
+                api.assert_not_called()
+
+    def test_cli_does_not_round_a_minimum_below_the_requested_value(self):
+        for value, queue, effective in (
+                ("0.84999999999999999", "billing", 0.85),
+                ("0.85", "billing", 0.85),
+                ("0.85000000000000001", "human_review", 0.8500000000000001),
+                ("1e-400", "billing", 5e-324),
+                ("0", "billing", 0), ("1", "human_review", 1)):
+            with self.subTest(value=value), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(demo.main(["--threshold=" + value]), 0)
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["proposal"]["queue"], queue)
+                self.assertEqual(report["threshold"], effective)
+
     def test_demo_never_calls_api(self):
         with patch.object(demo, "call_api") as api, redirect_stdout(io.StringIO()) as output:
             self.assertEqual(demo.main([]), 0)
