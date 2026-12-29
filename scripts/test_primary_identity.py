@@ -43,6 +43,9 @@ class PrimaryIdentityTests(unittest.TestCase):
             ("https://example.org/文档", "https://example.org/%E6%96%87%E6%A1%A3"),
             ("https://example.org/?主题=猫", "https://example.org/?%E4%B8%BB%E9%A2%98=%E7%8C%AB"),
             ("https://example.org/#🧭", "https://example.org/#%F0%9F%A7%AD"),
+            ("https://example.org/文档", "https://example.org/%e6%96%87%E6%a1%a3"),
+            ("https://example.org/?q=%2F", "https://example.org/?q=%2f"),
+            ("https://example.org/#%AB", "https://example.org/#%ab"),
         ):
             with self.subTest(literal=literal):
                 with self.assertRaisesRegex(ValueError, "Duplicate primary resource URL"):
@@ -51,7 +54,8 @@ class PrimaryIdentityTests(unittest.TestCase):
     def test_unicode_translation_keeps_submitted_resource_spelling(self):
         literal = "https://example.org/指南?q=猫#图"
         encoded = "https://example.org/%E6%8C%87%E5%8D%97?q=%E7%8C%AB#%E5%9B%BE"
-        for submitted, translated in ((literal, encoded), (encoded, literal)):
+        for submitted, translated in ((literal, encoded), (encoded, literal),
+                                      (encoded.lower(), literal), (literal, encoded.lower())):
             files = {"README_zh.md": f"- [Guide]({translated}) - 中文指南\n",
                      "FULL.md": '<a id="official"></a>\n## Official\n'
                                 f'| Guide | A guide. | [Docs]({submitted}) |\n',
