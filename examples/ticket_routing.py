@@ -170,6 +170,10 @@ class ReportOutputError(Exception):
 
 
 def print_report(report: dict[str, Any]) -> None:
+    # Python sets stdout to None when no output descriptor was inherited.
+    # print() would silently discard the report and let the CLI exit 0.
+    if sys.stdout is None:
+        raise ReportOutputError
     text = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     # Check before writing: a replacement-mode stream can silently corrupt
     # data instead of raising. Keep directly readable text when it fits.
@@ -184,7 +188,7 @@ def print_report(report: dict[str, Any]) -> None:
             text = json.dumps(report, indent=2, allow_nan=False)
     try:
         print(text, flush=True)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:  # Closed text streams raise ValueError.
         raise ReportOutputError from exc
 
 
