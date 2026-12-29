@@ -176,9 +176,11 @@
     }
   });
   window.addEventListener("popstate", () => {
-    const oldCard = document.activeElement?.closest(".card");
+    // Rendering may hide or disable the focused control as well as a result.
+    const previous = document.activeElement;
     const first = restoreURL();
-    if (oldCard?.hidden) (first?.querySelector("h3 a") || query).focus();
+    if (previous === shareInput && shareInput.hidden) document.getElementById("share").focus();
+    else if (previous?.disabled || previous?.closest("[hidden]")) (first?.querySelector("h3 a") || query).focus();
   });
   // Keep ordinary character keys available for reading and the browser's Quick Find.
   document.addEventListener("keydown", event => {

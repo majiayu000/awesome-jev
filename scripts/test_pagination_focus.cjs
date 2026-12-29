@@ -14,7 +14,10 @@ function loadCatalog(clipboard, {
   let active;
   const element = () => Object.assign(new EventTarget(), {
     dataset: {}, value: "", options: [], hidden: false,
-    closest(selector) { return selector === ".card" ? this.card || null : null; },
+    closest(selector) {
+      if (selector === "[hidden]") return this.hidden ? this : (this.parentElement || this.card)?.closest(selector) || null;
+      return selector === ".card" ? this.card || null : null;
+    },
     focus() { active = this; }, scrollIntoView() {}, select() { this.selected = true; },
   });
   const byId = new Map();
@@ -519,4 +522,47 @@ test("a delayed clipboard failure offers the manual URL without stealing focus",
     assert.equal(active(), next);
     assert.ok(!field.selected);
   }
+});
+
+test("Back and Forward move focus off newly disabled or hidden controls", () => {
+  const { getElementById, location, cards, window, active } = loadCatalog(undefined, {
+    address: "https://example.test/catalog?page=2",
+  });
+  const go = search => {
+    location.search = search;
+    window.dispatchEvent(new Event("popstate"));
+  };
+  getElementById("page-prev").focus();
+  go("");
+  assert.equal(getElementById("page-prev").disabled, true);
+  assert.ok(active() === cards[0].link, "Previous became disabled on page one");
+
+  getElementById("page-next").focus();
+  go("?q=absent");
+  assert.ok(active() === getElementById("q"), "no results remain");
+  const reset = getElementById("empty-reset");
+  reset.parentElement = getElementById("empty");
+  reset.focus();
+  go("?page=2");
+  assert.ok(active() === cards[12].link, "the empty-state control's parent is hidden");
+
+  const next = getElementById("page-next");
+  next.focus();
+  go("?view=list");
+  assert.ok(active() === next, "a still-usable focused control must keep focus");
+});
+
+test("history dismissing a focused manual-copy field returns focus to Share", async () => {
+  const clipboard = deferredClipboard();
+  const { getElementById, location, window, click, active } = loadCatalog(clipboard);
+  getElementById("share").focus();
+  click("share");
+  clipboard.calls[0].reject();
+  await new Promise(resolve => setImmediate(resolve));
+  const field = getElementById("share-url");
+  assert.ok(active() === field);
+  location.search = "?page=2";
+  window.dispatchEvent(new Event("popstate"));
+  assert.equal(field.hidden, true);
+  assert.ok(active() === getElementById("share"));
 });
