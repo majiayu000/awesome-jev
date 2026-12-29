@@ -566,3 +566,23 @@ test("history dismissing a focused manual-copy field returns focus to Share", as
   assert.equal(field.hidden, true);
   assert.ok(active() === getElementById("share"));
 });
+
+test("paging only writes visibility for cards entering or leaving the page", () => {
+  const { cards, click, window } = loadCatalog();
+  const writes = [];
+  cards.forEach((card, index) => {
+    let hidden = card.hidden;
+    Object.defineProperty(card, "hidden", {
+      get: () => hidden,
+      set(value) { writes.push(index); hidden = value; },
+    });
+  });
+  click("page-next");
+  assert.deepEqual(writes, Array.from({ length: 24 }, (_, i) => i));
+  writes.length = 0;
+  click("page-next");
+  assert.deepEqual(writes, Array.from({ length: 18 }, (_, i) => i + 12));
+  writes.length = 0;
+  window.dispatchEvent(new Event("popstate"));
+  assert.deepEqual(writes, [], "restoring the same results should leave the cards alone");
+});
