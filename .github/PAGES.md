@@ -1,6 +1,6 @@
 # GitHub Pages
 
-The site is generated from `catalog/FULL.md`, with Chinese use-case descriptions reused from `README_zh.md`. Run `python3 scripts/build_site.py` after changing either source and commit `docs/index.html`, `docs/categories/`, and `docs/sitemap.xml`. CI checks all generated output with `python3 scripts/build_site.py --check`.
+The site is generated from `catalog/FULL.md`, with Chinese use-case descriptions reused from `README_zh.md`. Run `python3 scripts/build_site.py` after changing either source and commit `docs/index.html`, `docs/categories/`, `docs/sitemap.xml`, and `docs/data/catalog.json`. CI checks all generated output with `python3 scripts/build_site.py --check`.
 
 Pages publishes `main` → `/docs` at https://majiayu000.github.io/awesome-jev/. Preview with `python3 -m http.server 8080 --directory docs`.
 
