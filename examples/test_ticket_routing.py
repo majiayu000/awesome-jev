@@ -458,21 +458,19 @@ class RoutingTests(unittest.TestCase):
                         "queue": "human_review", "reason": "configuration_or_response_error",
                     })
 
-    def test_overly_nested_wire_response_abstains_without_traceback(self):
-        nested = "[" * 2000 + "null" + "]" * 2000
-        body = json.dumps(self.response).replace('"frustration": {',
-                                                '"frustration": {"extra":' + nested + ',')
-        with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
-                patch.object(demo.request, "build_opener") as transport, \
-                redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
-            opener = transport.return_value
-            opener.open.return_value.__enter__.return_value.read.return_value = body.encode("utf-8")
-            self.assertEqual(demo.main(["--live"]), 2)
-            opener.open.assert_called_once()
-            self.assertEqual(output.getvalue(), "")
-            self.assertEqual(json.loads(errors.getvalue()), {
-                "queue": "human_review", "reason": "configuration_or_response_error",
-            })
+    def test_decoder_or_report_recursion_abstains_without_traceback(self):
+        # Interpreter recursion limits differ. Inject the failure at the
+        # actual decoder/encoder boundaries instead of assuming a fixed depth.
+        for boundary in ("call_api", "print_report"):
+            with self.subTest(boundary=boundary), \
+                    patch.object(demo, boundary, side_effect=RecursionError("synthetic limit")), \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                args = ["--live"] if boundary == "call_api" else []
+                self.assertEqual(demo.main(args), 2)
+                self.assertEqual(output.getvalue(), "")
+                self.assertEqual(json.loads(errors.getvalue()), {
+                    "queue": "human_review", "reason": "configuration_or_response_error",
+                })
 
     def test_redirects_are_refused(self):
         self.assertIsNone(demo.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.org"))
