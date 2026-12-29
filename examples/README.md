@@ -66,7 +66,7 @@ To use other **non-sensitive synthetic** text, add `--ticket "The integration re
 | Malformed department response / 部门响应无效 | `human_review`; exit code 2; `answers` is `null` to avoid echoing rejected data / 转人工复核，以 2 退出，`answers` 为 `null`，不回显无效数据 |
 | Two or more options share the highest probability / 多个选项的最高概率相同 | `human_review` with reason `tied_top_probability`, even if confidence meets the threshold. The valid answers remain in the report; exit code 0. / 即使达到阈值也转人工复核；保留有效答案，退出码为 0 |
 | Low confidence or `other` / 低置信度或其他类别 | `human_review`; exit code 0 because abstention is expected / 合法回退，退出码 0 |
-| Valid department above threshold / 符合演示规则 | Print a proposed queue only / 只打印建议，不执行 |
+| Unique supported choice with confidence at or above the threshold / 受支持的选项概率唯一最高，且置信度达到或超过阈值 | Print a proposed queue only. The demo proposes `billing` at `--threshold 0.85` and `human_review` at `--threshold 0.8501`. / 只打印建议，不执行。离线示例的阈值设为 0.85 时建议 `billing`，设为 0.8501 时转人工复核。 |
 
 The HTTP call uses the official `https://api.typesafe.ai/v1/systemone` endpoint, a 20-second socket timeout, a bounded response size, and refuses redirects. It makes one attempt. A socket timeout is not a whole-process deadline. Provider error bodies, credentials, and request headers are not printed. No live API call was made while preparing this example.
 
