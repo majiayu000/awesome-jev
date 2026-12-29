@@ -731,7 +731,7 @@
 | jev-for-engineers | Eight minimal working examples of TypeSafe's Jev (a System One model) applied to mechanical and electrical engineering: CAD/CAE/CAM routing, FEM result triage, DFM screening, BOM alignment, hallucination-proof extraction. Zero dependencies. | [仓库](https://github.com/Foadsf/jev-for-engineers) |
 | trade-jev | Backtest Jev (TypeSafe) as a BUY/SELL/HOLD trader on NQ L10 order-book data | [仓库](https://github.com/justinhe16/trade-jev) |
 | jev-benchmark | Benchmarks and a playground for TypeSafe's Jev (System One) model: chess, and who-is-the-player-talking-to for speech-to-text game NPCs | [仓库](https://github.com/wondertwins/jev-benchmark) |
-| calibre | Calibration and confidence-based routing measured on Banking77: 80.2% accuracy at $0.103 per 500 decisions | [仓库](https://github.com/FirasSX914/Janus) |
+| Janus | Calibration and confidence-based routing measured on Banking77: 80.2% accuracy at $0.103 per 500 decisions | [仓库](https://github.com/FirasSX914/Janus) |
 | jevgpt | A chatbot built on a model that cannot generate text (TypeSafe AI's Jev, driven autoregressively) | [仓库](https://github.com/Bewinxed/jevgpt) |
 | system-one | Batched single-token choice inference for open language models, compatible with TypeSafe | [仓库](https://github.com/sgoedecke/system-one) |
 | jev-little-airways | A show-and-tell capability study for Jev, TypeSafe's System One decision model. | [仓库](https://github.com/lbotinelly/jev-little-airways) |
