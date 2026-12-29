@@ -9167,7 +9167,7 @@
     {
       "category_id": "research",
       "category": "评测与研究",
-      "name": "calibre",
+      "name": "Janus",
       "description": "Calibration and confidence-based routing measured on Banking77: 80.2% accuracy at $0.103 per 500 decisions",
       "description_zh": "在自己的数据上测量置信度阈值，再据此在大小模型之间路由。",
       "links": [
