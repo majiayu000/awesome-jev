@@ -12,6 +12,20 @@ import build_site
 
 
 class CatalogExportTests(unittest.TestCase):
+    def test_empty_web_targets_are_not_dropped_from_catalog_rows(self):
+        good = '[Guide](https://example.test/reference)'
+        for empty in ('[Project]()', '[Project]( \t )', '[Project](<>)'):
+            for links in (f'{empty} · {good}', f'{good} · {empty}'):
+                with self.subTest(links=links):
+                    fixture = {
+                        "README_zh.md": "", "llms.txt": "",
+                        "FULL.md": ('<a id="official"></a>\n## Official\n'
+                                    f'| Project | Example. | {links} |\n'),
+                    }
+                    with patch.object(Path, "read_text", lambda path, *, encoding: fixture[path.name]):
+                        with self.assertRaisesRegex(ValueError, r'^Invalid resource URL: $'):
+                            build_site.build()
+
     def test_category_headings_use_visible_atx_titles(self):
         def render(heading):
             fixture = {
