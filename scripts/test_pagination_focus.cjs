@@ -586,3 +586,33 @@ test("paging only writes visibility for cards entering or leaving the page", () 
   window.dispatchEvent(new Event("popstate"));
   assert.deepEqual(writes, [], "restoring the same results should leave the cards alone");
 });
+
+test("sharing during an IME draft reopens the results currently on screen", async () => {
+  for (const fallback of [false, true]) {
+    const clipboard = deferredClipboard();
+    const { getElementById, location, cards, click } = loadCatalog(clipboard, {
+      address: "https://example.test/catalog?q=needle&page=2",
+    });
+    const query = getElementById("q");
+    const address = location.href;
+    const visible = cards.map(card => !card.hidden);
+    query.value = "unfinished";
+    query.dispatchEvent(Object.assign(new Event("input"), { isComposing: true }));
+    click("share");
+    const call = clipboard.calls[0];
+    if (fallback) call.reject();
+    else call.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    const shared = fallback ? getElementById("share-url").value : call.url;
+    const reopened = loadCatalog(undefined, { address: shared });
+    assert.deepEqual(reopened.cards.map(card => !card.hidden), visible);
+    assert.equal(reopened.getElementById("page-status").textContent, "2 / 2");
+    assert.equal(new URL(shared).searchParams.get("q"), "needle");
+    assert.equal(query.value, "unfinished");
+    assert.equal(location.href, address);
+    query.dispatchEvent(new Event("compositionend"));
+    click("share");
+    assert.equal(new URL(clipboard.calls[1].url).searchParams.get("q"), "unfinished");
+    clipboard.calls[1].resolve();
+  }
+});
