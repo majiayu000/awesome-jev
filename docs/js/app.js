@@ -85,7 +85,10 @@
   function showResources() {
     const start = (page - 1) * pageSize;
     const shown = new Set(printing ? currentMatches : currentMatches.slice(start, start + pageSize));
-    for (const entry of entries) entry.card.hidden = !shown.has(entry);
+    for (const entry of entries) {
+      const hidden = !shown.has(entry);
+      if (entry.card.hidden !== hidden) entry.card.hidden = hidden;
+    }
   }
   // Print the full filtered set; closing or canceling preview restores the screen page.
   window.addEventListener("beforeprint", () => { printing = true; showResources(); });
