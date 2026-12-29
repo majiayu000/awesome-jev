@@ -133,6 +133,9 @@ for folder in ("taxonomy", "patterns", "catalog", "updates", "guides", "examples
     files.extend((ROOT / folder).rglob("*.md"))
 published = ROOT / "docs"
 files.extend(published.rglob("*.md"))
+# The checker is a single read-only pass; reuse a document's anchors
+# across fragment checks, including equivalent resolved relative paths.
+anchor_cache = {}
 for path in files:
     for link in links(path):
         parsed = urlsplit(link)
@@ -151,7 +154,9 @@ for path in files:
         elif not target.exists():
             errors.append(f"{path.relative_to(ROOT)}: missing target {link}")
         elif parsed.fragment and target.suffix == ".md":
-            if unquote(parsed.fragment) not in anchors(target):
+            if target not in anchor_cache:
+                anchor_cache[target] = anchors(target)
+            if unquote(parsed.fragment) not in anchor_cache[target]:
                 errors.append(f"{path.relative_to(ROOT)}: missing anchor {link}")
 
 
