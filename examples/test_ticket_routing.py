@@ -403,6 +403,33 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(stdout.getvalue(), "")
                 self.assertEqual(json.loads(stderr.getvalue()), {"queue": "human_review", "reason": "network_or_timeout"})
 
+    def test_processing_and_partial_responses_do_not_route_a_ticket(self):
+        body = json.dumps(self.response).encode("utf-8")
+        for status in (200, 202, 206):
+            with self.subTest(status=status):
+                extra = (f"Content-Range: bytes 0-{len(body) - 1}/{len(body) + 1}\r\n"
+                         if status == 206 else "")
+                headers = f"HTTP/1.1 {status} Fixture\r\n{extra}Content-Length: {len(body)}\r\n\r\n"
+                sock = MagicMock()
+                sock.makefile.return_value = io.BytesIO(headers.encode("ascii") + body)
+                response = HTTPResponse(sock)
+                response.begin()
+                with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                        patch.object(demo.request.OpenerDirector, "open", return_value=response) as transport, \
+                        redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                    code = demo.main(["--live"])
+                transport.assert_called_once()
+                self.assertTrue(response.isclosed())
+                if status == 200:
+                    self.assertEqual(code, 0)
+                    self.assertEqual(json.loads(output.getvalue())["proposal"]["queue"], "billing")
+                    self.assertEqual(errors.getvalue(), "")
+                else:
+                    self.assertEqual(code, 2)
+                    self.assertEqual(output.getvalue(), "")
+                    self.assertEqual(json.loads(errors.getvalue()),
+                                     {"queue": "human_review", "reason": f"http_{status}"})
+
     def test_only_complete_http_bodies_reach_routing(self):
         body = json.dumps(self.response).encode("utf-8")
         # The JSON is already complete even in the truncated fixture: only
