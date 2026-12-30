@@ -27,7 +27,7 @@
 
   function catalogURL(base = location.href) {
     const url = new URL(base);
-    for (const [key, value] of Object.entries({q: query.value.trim(), category: category.value, page: page > 1 ? String(page) : "", view: grid.dataset.view === "list" ? "list" : ""})) {
+    for (const [key, value] of Object.entries({q: renderedQuery.trim(), category: category.value, page: page > 1 ? String(page) : "", view: grid.dataset.view === "list" ? "list" : ""})) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
