@@ -84,3 +84,15 @@ class HeadingLinkTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(set(result.stderr.splitlines()),
                          {f'README.md: missing anchor README_zh.md#{name}' for name in names})
+
+    def test_hidden_blocks_cannot_complete_split_html_anchors(self):
+        for block in ('~~~md\nexample\n~~~', '<!-- one line -->', '<!-- open\nclosed -->'):
+            with self.subTest(block=block):
+                markup = ('Before <span\n' + block + '\nid="ghost">text</span>.\n'
+                          'A real <a\nname="real"></a> stays in one paragraph.\n'
+                          '## Setup\n' + block + '\n## Setup\n')
+                links = ' '.join(f'[jump](README_zh.md#{name})'
+                                 for name in ('ghost', 'real', 'setup', 'setup-1'))
+                result = self.check(markup, links)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stderr.strip(), 'README.md: missing anchor README_zh.md#ghost')
