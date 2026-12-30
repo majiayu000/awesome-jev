@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 class HeadingLinkTests(unittest.TestCase):
-    def check(self, heading, links):
+    def check(self, heading, links, html=None):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             script = root / "scripts/check_repository.py"
@@ -21,6 +21,8 @@ class HeadingLinkTests(unittest.TestCase):
                 path.write_text('[{"name":"Guide","site_url":"https://example.org"}]', encoding="utf-8")
             (root / "README.md").write_text(links, encoding="utf-8")
             (root / "README_zh.md").write_text(heading, encoding="utf-8")
+            if html is not None:
+                (root / "docs/index.html").write_text(html, encoding="utf-8")
             return subprocess.run([sys.executable, str(script)], capture_output=True,
                                   text=True, encoding="utf-8")
 
@@ -96,3 +98,14 @@ class HeadingLinkTests(unittest.TestCase):
                 result = self.check(markup, links)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stderr.strip(), 'README.md: missing anchor README_zh.md#ghost')
+
+    def test_published_html_fragments(self):
+        html = ('<h2 id="章节">Guide</h2><a name="legacy"></a>'
+                '<!-- <a id="old"></a> --><script>const sample = \'<a id="fake">\';</script>')
+        good = ('%E7%AB%A0%E8%8A%82', 'legacy', 'TOP', ':~:text=Guide', 'legacy:~:text=Guide')
+        bad = ('Legacy', 'old', 'fake', 'missing:~:text=Guide')
+        links = ' '.join(f'[jump](docs/index.html#{fragment})' for fragment in (*good, *bad))
+        result = self.check('', links, html)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()),
+                         {f'README.md: missing anchor docs/index.html#{fragment}' for fragment in bad})

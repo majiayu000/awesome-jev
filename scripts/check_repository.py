@@ -101,6 +101,13 @@ class FragmentTargets(HTMLParser):
                 self.targets.add(value)
 
 
+def published_html_anchors(path):
+    parser = FragmentTargets()
+    parser.feed(path.read_text(encoding="utf-8-sig"))
+    parser.close()
+    return parser.targets
+
+
 def explicit_anchors(text):
     parser = FragmentTargets()
     pos = 0
@@ -171,10 +178,20 @@ for path in files:
             errors.append(f"{path.relative_to(ROOT)}: outside repository: {link}")
         elif not target.exists():
             errors.append(f"{path.relative_to(ROOT)}: missing target {link}")
-        elif parsed.fragment and target.suffix == ".md":
+        elif parsed.fragment and target.is_file():
+            if target.suffix == ".md":
+                reader, fragment = anchors, unquote(parsed.fragment)
+            elif target.is_relative_to(published) and target.suffix.lower() in (".htm", ".html"):
+                # A text directive is not part of the element ID. HTML also has a top-of-page target.
+                reader = published_html_anchors
+                fragment = unquote(parsed.fragment.split(":~:", 1)[0])
+                if not fragment or fragment.lower() == "top":
+                    continue
+            else:
+                continue
             if target not in anchor_cache:
-                anchor_cache[target] = anchors(target)
-            if unquote(parsed.fragment) not in anchor_cache[target]:
+                anchor_cache[target] = reader(target)
+            if fragment not in anchor_cache[target]:
                 errors.append(f"{path.relative_to(ROOT)}: missing anchor {link}")
 
 
