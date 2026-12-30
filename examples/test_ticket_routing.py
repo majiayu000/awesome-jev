@@ -129,6 +129,7 @@ class RoutingTests(unittest.TestCase):
                     patch.object(demo.request, "build_opener") as transport, \
                     redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
                 body = json.dumps({"answers": answers}).encode("utf-8")
+                transport.return_value.open.return_value.__enter__.return_value.getheader.return_value = None
                 transport.return_value.open.return_value.__enter__.return_value.read.return_value = body
                 self.assertEqual(demo.main(["--live"]), 2)
                 report = json.loads(output.getvalue())
@@ -158,6 +159,7 @@ class RoutingTests(unittest.TestCase):
                             patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
                             patch.object(demo.request, "build_opener") as transport, \
                             redirect_stdout(stream), redirect_stderr(io.StringIO()) as errors:
+                        transport.return_value.open.return_value.__enter__.return_value.getheader.return_value = None
                         transport.return_value.open.return_value.__enter__.return_value.read.return_value = body
                         self.assertEqual(demo.main(["--live", "--threshold", threshold]), 0)
                         transport.return_value.open.assert_called_once()
@@ -213,6 +215,7 @@ class RoutingTests(unittest.TestCase):
                     with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
                             patch.object(demo.request, "build_opener") as opener, \
                             redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                        opener.return_value.open.return_value.__enter__.return_value.getheader.return_value = None
                         opener.return_value.open.return_value.__enter__.return_value.read.return_value = wire
                         self.assertEqual(demo.main(["--live"]), 2)
                     self.assertEqual(json.loads(output.getvalue())["proposal"],
@@ -232,6 +235,7 @@ class RoutingTests(unittest.TestCase):
                 with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
                         patch.object(demo.request, "build_opener") as opener, \
                         redirect_stdout(io.StringIO()) as output:
+                    opener.return_value.open.return_value.__enter__.return_value.getheader.return_value = None
                     opener.return_value.open.return_value.__enter__.return_value.read.return_value = wire
                     self.assertEqual(demo.main(["--live"]), 0 if valid else 2)
                     opener.return_value.open.assert_called_once()
@@ -266,6 +270,7 @@ class RoutingTests(unittest.TestCase):
                 with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
                         patch.object(demo.request, "build_opener") as opener, \
                         redirect_stdout(io.StringIO()) as output:
+                    opener.return_value.open.return_value.__enter__.return_value.getheader.return_value = None
                     opener.return_value.open.return_value.__enter__.return_value.read.return_value = wire
                     self.assertEqual(demo.main(["--live", "--threshold", "0.5"]), status)
                     opener.return_value.open.assert_called_once()
@@ -465,8 +470,44 @@ class RoutingTests(unittest.TestCase):
                     self.assertEqual(json.loads(output.getvalue())["proposal"]["queue"], "billing")
                     self.assertEqual(errors.getvalue(), "")
 
+    def test_unsupported_or_ambiguous_transfer_framing_never_routes(self):
+        body = json.dumps(self.response).encode("utf-8")
+        chunk = b"%x\r\n" % len(body) + body + b"\r\n0\r\n\r\n"
+        cases = (
+            ("unsupported", b"HTTP/1.1", b"Transfer-Encoding: gzip\r\n", body, False),
+            ("compound", b"HTTP/1.1", b"Transfer-Encoding: gzip, chunked\r\n", body, False),
+            ("duplicate", b"HTTP/1.1", b"Transfer-Encoding: chunked\r\nTransfer-Encoding: gzip\r\n", chunk, False),
+            ("unrecognized_whitespace", b"HTTP/1.1", b"Transfer-Encoding: chunked \r\n", body, False),
+            ("empty", b"HTTP/1.1", b"Transfer-Encoding:\r\n", body, False),
+            ("both", b"HTTP/1.1", b"Transfer-Encoding: chunked\r\nContent-Length: %d\r\n" % len(body), chunk, False),
+            ("http_1_0", b"HTTP/1.0", b"Transfer-Encoding: chunked\r\n", chunk, False),
+            ("chunked_case", b"HTTP/1.1", b"Transfer-Encoding: ChUnKeD\r\n", chunk, True),
+        )
+        for name, version, headers, data, valid in cases:
+            with self.subTest(name=name):
+                sock = MagicMock()
+                sock.makefile.return_value = io.BytesIO(version + b" 200 OK\r\n" + headers + b"\r\n" + data)
+                response = HTTPResponse(sock)
+                response.begin()
+                with patch.dict(demo.os.environ, {"TYPESAFE_API_KEY": "offline-fixture"}), \
+                        patch.object(demo.request.OpenerDirector, "open", return_value=response) as transport, \
+                        redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                    code = demo.main(["--live"])
+                transport.assert_called_once()
+                self.assertTrue(response.isclosed())
+                if valid:
+                    self.assertEqual(code, 0, errors.getvalue())
+                    self.assertEqual(json.loads(output.getvalue())["proposal"]["queue"], "billing")
+                    self.assertEqual(errors.getvalue(), "")
+                else:
+                    self.assertEqual(code, 2)
+                    self.assertEqual(output.getvalue(), "")
+                    self.assertEqual(json.loads(errors.getvalue()),
+                                     {"queue": "human_review", "reason": "network_or_timeout"})
+
     def test_transport_uses_fixed_endpoint_and_bounded_timeout(self):
         opener = MagicMock()
+        opener.open.return_value.__enter__.return_value.getheader.return_value = None
         opener.open.return_value.__enter__.return_value.read.return_value = b'{"answers":{}}'
         with patch.object(demo.request, "build_opener", return_value=opener):
             self.assertEqual(demo.call_api(demo.make_payload("test", "jev-latest"), "test-key"), {"answers": {}})
@@ -492,6 +533,7 @@ class RoutingTests(unittest.TestCase):
                     patch.object(demo.request, "build_opener") as transport, \
                     redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
                 opener = transport.return_value
+                opener.open.return_value.__enter__.return_value.getheader.return_value = None
                 opener.open.return_value.__enter__.return_value.read.return_value = body.encode("utf-8")
                 code = demo.main(["--live"])
                 opener.open.assert_called_once()
@@ -516,6 +558,7 @@ class RoutingTests(unittest.TestCase):
                     redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
                 body = '{"metadata":{"value":' + token + '},"answers":' + json.dumps(self.response["answers"]) + '}'
                 opener = transport.return_value
+                opener.open.return_value.__enter__.return_value.getheader.return_value = None
                 opener.open.return_value.__enter__.return_value.read.return_value = body.encode("utf-8")
                 code = demo.main(["--live"])
                 opener.open.assert_called_once()

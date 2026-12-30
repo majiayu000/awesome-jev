@@ -154,13 +154,20 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
         # even if its body already contains a plausible department Choice.
         if res.status in (202, 206):
             raise error.HTTPError(req.full_url, res.status, res.reason, res.headers, None)
+        declared = res.getheader("Content-Length")
+        transfer = res.getheader("Transfer-Encoding")
+        # The stdlib only decodes a single chunked transfer coding. Other
+        # codings, contradictory framing and HTTP/1.0 transfer headers must
+        # not turn an undecoded body into a successful classification.
+        if transfer is not None and (declared is not None or transfer.lower() != "chunked"
+                                     or not res.chunked or res.version != 11):
+            raise HTTPException("Unsupported or ambiguous response framing.")
         raw = res.read(1_000_001)
         if len(raw) > 1_000_000:
             raise ValueError("Response exceeds the tutorial's size limit.")
         # HTTPResponse.read(n) can return a short, syntactically valid JSON body
         # without raising IncompleteRead. Only compare lengths for fixed framing.
-        declared = res.getheader("Content-Length")
-        if declared is not None and res.getheader("Transfer-Encoding") is None:
+        if declared is not None:
             if any(int(size) != len(raw) for size in declared.split(",")):
                 raise HTTPException("Incomplete fixed-length response.")
     result = json.loads(raw, object_pairs_hook=unique_members, parse_constant=reject_non_json_number)
