@@ -79,6 +79,38 @@ class PrimaryIdentityTests(unittest.TestCase):
                 rows = self.build("https://example.org" + first, "https://example.org" + second)
                 self.assertEqual(len(json.loads(rows["data/catalog.json"])["resources"]), 2)
 
+    def test_dot_segments_match_navigation_without_rewriting_resource_urls(self):
+        cases = (
+            ("/tools/../docs", "/docs"), ("/tools/.", "/tools/"),
+            ("/tools/%2E%2e/docs", "/docs"), ("/../..", "/"),
+            (r"/tools\nested/../docs", "/tools/docs"),
+            ("/one//two/../three", "/one//three"),
+            ("/tools/../?q=../value#./x", "/?q=../value#./x"),
+        )
+        for raw, canonical in cases:
+            first, second = ("https://example.org" + value for value in (raw, canonical))
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(ValueError, "Duplicate primary resource URL"):
+                    self.build(first, second)
+                readme = f"- [Guide]({second}) - 中文指南\n"
+                files = {"README_zh.md": readme, "llms.txt": "",
+                         "FULL.md": '<a id="official"></a>\n## Official\n'
+                                    f'| Guide | Example. | [Docs]({first}) |\n'}
+                with patch.object(Path, "read_text", lambda path, *, encoding: files[path.name]):
+                    outputs = build_site.build()
+                record, = json.loads(outputs["data/catalog.json"])["resources"]
+                self.assertEqual(record["description_zh"], "中文指南")
+                self.assertEqual(record["links"][0]["url"], first)
+                self.assertIn(f'href="{first}"', outputs["categories/official.html"])
+
+    def test_dot_segments_do_not_collapse_distinct_destinations(self):
+        for first, second in (("/a//b", "/a/b"), ("/a%2Fb/../c", "/a/c"),
+                              ("/a/%252e%252e/b", "/b"), ("/.../x", "/x"),
+                              ("/?q=a/../b", "/?q=b"), ("/#a/../b", "/#b")):
+            with self.subTest(first=first):
+                outputs = self.build("https://example.org" + first, "https://example.org" + second)
+                self.assertEqual(len(json.loads(outputs["data/catalog.json"])["resources"]), 2)
+
     def test_default_port_uses_same_translation_key(self):
         for scheme, host, port in (("http", "example.org", "80"),
                                    ("https", "example.org", "00443"),
