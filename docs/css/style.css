@@ -26,6 +26,7 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .learning-copy{min-width:0}.learning-copy pre{max-width:100%;overflow-x:auto;font-size:12px;line-height:1.7}
+.learning-copy>p a{text-decoration:underline;text-underline-offset:.15em}
 
 .category-picker{margin-bottom:20px}.category-picker summary{width:fit-content;cursor:pointer;color:var(--ink);font-size:13px;padding:8px 0}.category-picker summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.category-picker .category-directory{padding-top:8px}
 
