@@ -207,6 +207,11 @@ def parse_threshold(text: str) -> float:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # argparse on Python 3.14 probes stdout for color support while creating
+    # its help formatter; a closed stream can fail before parsing even begins.
+    if sys.stdout is None or getattr(sys.stdout, "closed", False):
+        print(json.dumps({"queue": "human_review", "reason": "output_error"}), file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--live", action="store_true", help="Opt in to one potentially billable API call")
     parser.add_argument("--ticket", help="Synthetic/non-sensitive ticket; live mode only")
