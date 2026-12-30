@@ -4,7 +4,9 @@ import re
 from string import punctuation
 
 
-LINK_END = re.compile(r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*\)""")
+PADDING = r"[ \t]*(?:\n[ \t]*)?"
+SEPARATOR = r"(?:[ \t]+|[ \t]*\n[ \t]*)"
+LINK_END = re.compile(rf"""(?:{SEPARATOR}(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?{PADDING}\)""")
 
 
 ANGLE_DESTINATION = re.compile(r"<((?:\\[^\r\n]|[^<>\\\r\n])*)>")
