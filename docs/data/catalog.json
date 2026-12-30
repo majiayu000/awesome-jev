@@ -482,12 +482,24 @@
       "category_id": "sdks",
       "category": "SDK 与客户端",
       "name": "typesafe_sdk",
-      "description": "An idiomatic, type-safe Elixir port of the official TypeScript AI SDK (ai / ai-sdk) providing unified LLM integrations, streaming text and structured outputs, tool calling, and agentic workflows. Jev is their current flagship model and is the first System One model.",
+      "description": "Legacy Elixir client for typed Jev decisions; 0.4.1 was its final release. For new applications the maintainer recommends system_one_sdk, which uses typesafe_api_sdk for hosted TypeSafe requests.",
       "description_zh": null,
       "links": [
         {
-          "label": "仓库",
+          "label": "原项目",
           "url": "https://github.com/nshkrdotcom/typesafe_sdk"
+        },
+        {
+          "label": "迁移说明",
+          "url": "https://github.com/nshkrdotcom/typesafe_sdk/blob/31cd200c5fe0917ce4eb4fe1f1011dfbb484d0cb/README.md"
+        },
+        {
+          "label": "应用 SDK",
+          "url": "https://github.com/nshkrdotcom/system_one_sdk"
+        },
+        {
+          "label": "TypeSafe API 客户端",
+          "url": "https://github.com/nshkrdotcom/typesafe_api_sdk"
         },
         {
           "label": "文章",
