@@ -51,6 +51,26 @@ class RepositoryResourceTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             path.write_text(json.dumps(self.valid), encoding='utf-8')
 
+    def test_percent_decoded_domain_must_be_usable(self):
+        bad = ('example.org%2Fdocs', 'exa%23mple.org', 'exa%3Fmple.org',
+               'exa%40mple.org', 'exa%3Ample.org', 'exa%5Cmple.org',
+               'exa%20mple.org', 'exa%00mple.org', 'exa%7Fmple.org', 'exa%ZZmple.org')
+        good = ('https://ex%61mple.org/guide', 'https://[::1]:8080/',
+                'https://example.org/a%2Fb?q=%23#x%3Fy')
+        for path in self.files:
+            rows = [{'name': 'Item', 'site_url': 'https://' + host} for host in bad]
+            rows.extend({'name': 'Item', 'site_url': url} for url in good)
+            rows.append({'name': 'Item', 'repo_url': 'https://' + bad[0], 'post_url': good[0]})
+            path.write_text(json.dumps(rows), encoding='utf-8')
+            result = self.check()
+            relative = path.relative_to(self.script.parent.parent)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stderr.splitlines(), [
+                f'{relative}: entry {i} needs an absolute HTTP(S) resource link'
+                for i in range(1, len(bad) + 1)
+            ])
+            path.write_text(json.dumps(self.valid), encoding='utf-8')
+
     def test_resource_lists_reject_non_json_numeric_tokens(self):
         template = '[{"name":"Sample","site_url":"https://example.org","meta":{"score":%s}}]'
         for path in self.files:
