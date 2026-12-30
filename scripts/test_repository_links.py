@@ -299,3 +299,19 @@ class RepositoryLinkTests(unittest.TestCase):
             'README language mismatch: https://example.org/?lang=en&page=2',
             'README language mismatch: https://example.org/?lang=en&page=3',
         })
+
+    def test_wrapped_link_endings_check_local_and_external_targets(self):
+        result = self.check('[Local](missing.md\n)\n'
+                            '[Remote](<https://example.org/guide>\n  "Short title"\n)\n'
+                            '[Working](valid.md\n  (title))', {'valid.md': '# Guide'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing target missing.md',
+            'README language mismatch: https://example.org/guide',
+        })
+
+    def test_link_endings_cannot_cross_a_blank_line_or_removed_block(self):
+        for gap in ('\n\n', '\n \t\n', '\n~~~\nexample\n~~~\n', '\n<!-- retired -->\n'):
+            with self.subTest(gap=gap):
+                result = self.check(f'[Not a link](absent.md{gap}"title")')
+                self.assertEqual(result.returncode, 0, result.stderr)
