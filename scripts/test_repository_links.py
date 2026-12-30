@@ -189,6 +189,21 @@ class RepositoryLinkTests(unittest.TestCase):
             'README language mismatch: https://example.org/docs',
         })
 
+    def test_follow_wrapped_destinations_without_crossing_paragraphs(self):
+        result = self.check(
+            '[broken]( \n  missing.md)\n\n[guide](\n<guide notes.md#absent> "Guide")\n\n'
+            '[web](\n\thttps://example.org/docs)\n\n[blank](\n \t\nmissing-again.md)\n\n'
+            '[quote](\n>not-a-link.md)\n\n[block](\n<div>)\n\n'
+            '[list](\n1. "not a title")\n\n[heading](\n# "not a title")\n',
+            {'guide notes.md': '# Start'},
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing target missing.md',
+            'README.md: missing anchor guide notes.md#absent',
+            'README language mismatch: https://example.org/docs',
+        })
+
     def test_angle_destinations_check_paths_with_spaces_and_literal_parentheses(self):
         path = 'guides/setup guide (v2.md'
         existing = {path: '# Install'}
