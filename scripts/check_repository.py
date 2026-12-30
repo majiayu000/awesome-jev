@@ -154,12 +154,19 @@ files.extend(published.rglob("*.md"))
 anchor_cache = {}
 for path in files:
     for link in links(path):
-        parsed = urlsplit(link)
+        try:
+            parsed = urlsplit(link)
+        except ValueError:
+            errors.append(f"{path.relative_to(ROOT)}: invalid link URL: {link}")
+            continue
         if parsed.scheme or parsed.netloc:
             continue
         # In repository Markdown, GitHub resolves a leading slash from the
         # repository root. Pages Markdown is served under a project subpath.
         decoded = unquote(parsed.path)
+        if "\x00" in decoded:
+            errors.append(f"{path.relative_to(ROOT)}: invalid link path: {link}")
+            continue
         if parsed.path.startswith("/"):
             if path.is_relative_to(published):
                 # Resolve URL dot segments before mapping the project into docs/.
