@@ -150,6 +150,10 @@ def call_api(payload: dict[str, Any], api_key: str, timeout: float = 20) -> dict
     )
     # One bounded call, no hidden retries or automatic additional spend.
     with request.build_opener(NoRedirect()).open(req, timeout=timeout) as res:
+        # An accepted job or partial representation is not a final classification,
+        # even if its body already contains a plausible department Choice.
+        if res.status in (202, 206):
+            raise error.HTTPError(req.full_url, res.status, res.reason, res.headers, None)
         raw = res.read(1_000_001)
         if len(raw) > 1_000_000:
             raise ValueError("Response exceeds the tutorial's size limit.")

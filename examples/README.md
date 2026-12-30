@@ -60,6 +60,7 @@ To use other **non-sensitive synthetic** text, add `--ticket "The integration re
 | --- | --- |
 | Demo, no key / 离线模式 | Fixed, clearly labeled fixture; no network / 固定且显式标注的数据，无网络调用 |
 | Missing key / 缺少密钥 | No request; error and review fallback / 不发送请求，报错并回退 |
+| HTTP 202 Accepted or 206 Partial Content / 请求仍在处理或仅返回部分内容 | No final queue proposal, even if the body looks complete; no polling or retry / 即使正文看起来完整也转人工复核，不轮询、不重试 |
 | HTTP error, timeout, or incomplete fixed-length body / HTTP 错误、超时或定长响应未收全 | Error and review fallback; no automatic retries / 报错并回退，不自动重试 |
 | Repeated key inside a JSON object / 同一 JSON 对象含重名字段 | Ambiguous response; no proposal, review fallback and exit code 2 / 响应含义不明确，不生成路由建议，转人工复核并以 2 退出 |
 | Bare `NaN`, `Infinity`, or `-Infinity` anywhere in a response / 响应含非 JSON 数值常量 | Invalid JSON; no proposal, review fallback and exit code 2 / 响应不是有效 JSON，不生成队列建议，转人工复核并以 2 退出 |
