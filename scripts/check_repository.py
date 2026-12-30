@@ -199,7 +199,16 @@ def has_web_url(value):
         parsed = urlsplit(value)
         # Accessing .port validates an explicit port's syntax and range.
         _ = parsed.port
-        return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+        host = parsed.hostname
+        if parsed.scheme not in ("http", "https") or not host:
+            return False
+        # HTTP(S) domain names are percent-decoded before navigation.
+        # A colon in a parsed IP literal is structural, not a domain delimiter.
+        if ":" not in host:
+            for char in unquote(host):
+                if ord(char) <= 0x20 or ord(char) == 0x7f or char in "#%/:<>?@[\\]^|":
+                    return False
+        return True
     except ValueError:
         return False
 
