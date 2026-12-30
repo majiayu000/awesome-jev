@@ -170,6 +170,10 @@ class ReportOutputError(Exception):
 
 
 def print_report(report: dict[str, Any]) -> None:
+    # Python sets stdout to None when no output descriptor was inherited.
+    # print() would silently discard the report and let the CLI exit 0.
+    if sys.stdout is None:
+        raise ReportOutputError
     text = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     # Check before writing: a replacement-mode stream can silently corrupt
     # data instead of raising. Keep directly readable text when it fits.
@@ -184,7 +188,7 @@ def print_report(report: dict[str, Any]) -> None:
             text = json.dumps(report, indent=2, allow_nan=False)
     try:
         print(text, flush=True)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:  # Closed text streams raise ValueError.
         raise ReportOutputError from exc
 
 
@@ -203,6 +207,11 @@ def parse_threshold(text: str) -> float:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # argparse on Python 3.14 probes stdout for color support while creating
+    # its help formatter; a closed stream can fail before parsing even begins.
+    if sys.stdout is None or getattr(sys.stdout, "closed", False):
+        print(json.dumps({"queue": "human_review", "reason": "output_error"}), file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--live", action="store_true", help="Opt in to one potentially billable API call")
     parser.add_argument("--ticket", help="Synthetic/non-sensitive ticket; live mode only")

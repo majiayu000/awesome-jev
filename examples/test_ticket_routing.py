@@ -38,6 +38,17 @@ class RoutingTests(unittest.TestCase):
                                  {"queue": "human_review", "reason": "output_error"})
                 api.assert_not_called()
 
+    def test_missing_or_closed_stdout_is_an_output_error(self):
+        closed = io.StringIO()
+        closed.close()
+        for stream in (None, closed):
+            with self.subTest(stream=stream), patch.object(demo.sys, "stdout", stream), \
+                    redirect_stderr(io.StringIO()) as errors, patch.object(demo, "call_api") as api:
+                self.assertEqual(demo.main([]), 2)
+                self.assertEqual(json.loads(errors.getvalue()),
+                                 {"queue": "human_review", "reason": "output_error"})
+                api.assert_not_called()
+
     def test_demo_proposes_billing(self):
         self.assertEqual(demo.propose_queue(self.response, 0.65)["queue"], "billing")
 
