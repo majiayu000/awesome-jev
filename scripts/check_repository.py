@@ -57,8 +57,8 @@ def inline_links(text):
         i += 1
 
 
-def markdown_prose(path):
-    """Exclude top-level fenced examples and HTML comment blocks from checks."""
+def markdown_sections(path):
+    """Yield uninterrupted prose; a removed example or comment ends a section."""
     fence = None
     in_comment = False
     prose = []
@@ -76,11 +76,16 @@ def markdown_prose(path):
             fence = match[1]
         else:
             prose.append(line)
-    return "\n".join(prose)
+            continue
+        if prose:
+            yield "\n".join(prose)
+            prose.clear()
+    if prose:
+        yield "\n".join(prose)
 
 
 def links(path):
-    return [url for _, _, url in inline_links(markdown_prose(path))]
+    return [url for section in markdown_sections(path) for _, _, url in inline_links(section)]
 
 
 class FragmentTargets(HTMLParser):
@@ -110,8 +115,9 @@ def explicit_anchors(text):
 
 
 def anchors(path):
-    text = markdown_prose(path)
-    explicit = explicit_anchors(text)
+    sections = list(markdown_sections(path))
+    explicit = {anchor for section in sections for anchor in explicit_anchors(section)}
+    text = "\n".join(sections)
     # GitHub numbers duplicate headings independently of custom HTML anchors.
     headings = set()
     for heading in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.MULTILINE):
