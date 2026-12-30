@@ -254,6 +254,22 @@ def translation_key(url):
     # A bare origin has the same root path as '/', including before '?' or '#'.
     if not suffix.startswith('/'):
         suffix = '/' + suffix
+    # Match browser navigation for dot segments, without resolving query/fragment
+    # text or dropping repeated slashes or the trailing slash of a directory.
+    path, tail = re.match(r'([^?#]*)(.*)', suffix, re.DOTALL).groups()
+    # In HTTP(S) URLs a literal backslash is also a path separator.
+    segments = path.replace('\\', '/')[1:].split('/')
+    normalized = []
+    for index, segment in enumerate(segments):
+        dots = segment.lower().replace('%2e', '.')
+        if dots not in ('.', '..'):
+            normalized.append(segment)
+            continue
+        if dots == '..' and normalized:
+            normalized.pop()
+        if index == len(segments) - 1:
+            normalized.append('')
+    suffix = '/' + '/'.join(normalized) + tail
     # UTF-8 HTML links serialize non-ASCII path, query and fragment text as escapes.
     # Preserve existing escapes and all ASCII delimiters, including encoded slashes.
     suffix = re.sub(r'[^\x00-\x7f]+', lambda match: quote(match[0], safe=''), suffix)
