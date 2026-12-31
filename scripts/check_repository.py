@@ -16,6 +16,11 @@ HTML_TOKEN = re.compile(
     r"""\\[\\`<]|`+|<!--.*?(?:-->|\Z)|</?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>""",
     re.DOTALL,
 )
+# Markdown syntax inside a complete inline HTML tag is literal attribute text.
+# Require the actual same-line tag grammar so malformed tags remain prose.
+INLINE_HTML_TAG = re.compile(
+    r"""<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][A-Za-z0-9_.:-]*(?:[ \t]*=[ \t]*(?:[^ \t\r\n"'=<>\x60]+|"[^"\r\n]*"|'[^'\r\n]*'))?)*[ \t]*/?>|</[A-Za-z][A-Za-z0-9-]*[ \t]*>"""
+)
 errors = []
 
 
@@ -37,13 +42,16 @@ def inline_links(text):
         char = text[i]
         if char == '\n':
             depth = 0
-        elif char == '\\' and text[i + 1:i + 2] in ('[', ']', '\\', '`'):
+        elif char == '\\' and text[i + 1:i + 2] in ('[', ']', '<', '\\', '`'):
             i += 2
             continue
         elif char == '`':
             # Inline-code contents are literal. Only a run of the same length
             # closes a span; an unmatched opener is just ordinary punctuation.
             i = after_backticks(text, BACKTICKS_OR_EOL.match(text, i))
+            continue
+        elif char == '<' and (tag := INLINE_HTML_TAG.match(text, i)):
+            i = tag.end()
             continue
         elif char == '[':
             depth += 1
