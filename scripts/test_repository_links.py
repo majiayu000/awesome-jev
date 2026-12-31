@@ -349,3 +349,30 @@ class RepositoryLinkTests(unittest.TestCase):
             with self.subTest(gap=gap):
                 result = self.check(f'[Not a link](absent.md{gap}"title")')
                 self.assertEqual(result.returncode, 0, result.stderr)
+
+
+    def test_multiline_title_content_still_checks_targets(self):
+        for title in ('"long\n title"', "'long\n title'", '(long\n title)',
+                      '"long\\\n title"', '"long\n+\n title"', '"long\n1.\n title"',
+                      '"long\n    # literal"', '"long\n2. ordinary text"'):
+            with self.subTest(title=title):
+                result = self.check(f'[guide](missing.md {title})')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stderr.strip(), 'README.md: missing target missing.md')
+        result = self.check('[guide](<notes.md#absent> "long\n title") '
+                            '[web](https://example.org/guide "long\n title") '
+                            '[after](another.md)', {'notes.md': '# Start'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing anchor notes.md#absent',
+            'README language mismatch: https://example.org/guide',
+            'README.md: missing target another.md',
+        })
+
+    def test_multiline_titles_cannot_continue_across_block_boundaries(self):
+        for gap in ('\n\n', '\n \t\n', '\n> quote\n', '\n# heading\n',
+                    '\n- list\n', '\n1. list\n', '\n<div>\n', '\n---\n',
+                    '\n* * *\n', '\n___\n', '\n===\n', '\n~~~\n'):
+            with self.subTest(gap=gap):
+                result = self.check(f'[Not a link](absent.md "before{gap}after")')
+                self.assertEqual(result.returncode, 0, result.stderr)

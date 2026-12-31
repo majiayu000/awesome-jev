@@ -6,7 +6,10 @@ from string import punctuation
 
 PADDING = r"[ \t]*(?:\n[ \t]*)?"
 SEPARATOR = r"(?:[ \t]+|[ \t]*\n[ \t]*)"
-LINK_END = re.compile(rf"""(?:{SEPARATOR}(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?{PADDING}\)""")
+# A title may wrap within its paragraph, but a blank line ends it.
+TITLE_BREAK = r"\n(?![ \t]*\n)"
+TITLE_ESCAPE = rf"\\(?:.|{TITLE_BREAK})"
+LINK_END = re.compile(rf"""(?:{SEPARATOR}(?P<title>"(?:{TITLE_ESCAPE}|[^"\\\n]|{TITLE_BREAK})*"|'(?:{TITLE_ESCAPE}|[^'\\\n]|{TITLE_BREAK})*'|\((?:{TITLE_ESCAPE}|[^()\\\n]|{TITLE_BREAK})*\)))?{PADDING}\)""")
 
 
 ANGLE_DESTINATION = re.compile(r"<((?:\\[^\r\n]|[^<>\\\r\n])*)>")
@@ -49,6 +52,29 @@ INTERRUPTS_LINK = re.compile(
 )
 
 
+# Setext underlines, thematic breaks and fenced blocks also end the paragraph.
+TITLE_BLOCK_END = re.compile(
+    r'(?:-+|=+|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|'
+    r'\x60{3,}[^\x60\n]*|~{3,}[^\n]*)[ \t]*(?=\n|$)'
+)
+EMPTY_LIST_MARKER = re.compile(r'(?:[-+*]|0{0,8}1[.)])[ \t]*(?=\n|$)')
+
+
+def link_end(text, start):
+    end = LINK_END.match(text, start)
+    if end is None:
+        return None
+    if title := end['title']:
+        for line in re.finditer(r'\n([ \t]*)', title):
+            pos = end.start('title') + line.end()
+            if len(line[1].expandtabs(4)) <= 3 and (
+                TITLE_BLOCK_END.match(text, pos) or
+                (INTERRUPTS_LINK.match(text, pos) and not EMPTY_LIST_MARKER.match(text, pos))
+            ):
+                return None
+    return end
+
+
 def link_destination(text, start):
     """Read an angle-delimited or balanced bare URL, then skip an optional title."""
     padding = OPEN_PADDING.match(text, start)
@@ -61,7 +87,7 @@ def link_destination(text, start):
         return '', start + 1
     if text.startswith('<', start):
         target = ANGLE_DESTINATION.match(text, start)
-        if not target or not (end := LINK_END.match(text, target.end())):
+        if not target or not (end := link_end(text, target.end())):
             return None
         return decode_destination(target[1]), end.end()
 
@@ -84,7 +110,7 @@ def link_destination(text, start):
             depth -= 1
     else:
         return None
-    end = LINK_END.match(text, i)
+    end = link_end(text, i)
     if depth or i == start or end is None:
         return None
     return decode_destination(text[start:i]), end.end()
