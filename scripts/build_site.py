@@ -91,11 +91,22 @@ RAW_BLOCK_START = re.compile(r' {0,3}<(?:pre|script|style|textarea)(?:[ \t>]|$)'
 RAW_BLOCK_END = re.compile(r'</(?:pre|script|style|textarea)>', re.I | re.ASCII)
 
 
+# Type-6 HTML blocks end at the next blank line, not at a closing tag.
+# The catalog's explicit <a id="..."></a> anchors are not type-6 tags.
+HTML_BLOCK_START = re.compile(
+    r' {0,3}</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|'
+    r'dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|'
+    r'h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|'
+    r'optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|'
+    r'track|ul)(?=[ \t>]|/>|$)', re.I | re.ASCII,
+)
+
+
 def prose_lines(markdown):
     """Yield top-level lines outside code fences, preformatted examples and comments."""
     fence = None
     item_fence = None
-    in_comment = in_raw = False
+    in_comment = in_raw = in_html = False
     # Markdown lines end at CR, LF or CRLF, not Unicode text separators.
     for line in re.split(r'\r\n?|\n', markdown):
         if item_fence is not None:
@@ -112,6 +123,9 @@ def prose_lines(markdown):
         if in_raw:
             in_raw = RAW_BLOCK_END.search(line) is None
             continue
+        if in_html:
+            in_html = bool(line.strip(' \t'))
+            continue
         if in_comment:
             in_comment = '-->' not in line
             continue
@@ -122,6 +136,9 @@ def prose_lines(markdown):
         elif RAW_BLOCK_START.match(line):
             yield ''  # A GFM type-1 HTML block interrupts a table.
             in_raw = RAW_BLOCK_END.search(line) is None
+        elif HTML_BLOCK_START.match(line):
+            yield ''  # Literal HTML ends a table but may contain Markdown-looking rows.
+            in_html = True
         elif re.match(r' {0,3}<!--', line):
             yield ''  # A comment interrupts any preceding table.
             in_comment = '-->' not in line
