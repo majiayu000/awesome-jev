@@ -57,5 +57,41 @@ class RawBlocks(unittest.TestCase):
                 self.assertEqual([r['name'] for r in build(body)[1]], names)
 
 
+    def test_type6_blocks_keep_literal_rows_and_headings_out_of_the_catalog(self):
+        hidden = '<a id="apps"></a>\n## Draft section\n' + HEADER + row('draft')
+        for tag in ('details', 'div', 'TABLE', 'section', 'blockquote', 'search'):
+            with self.subTest(tag=tag):
+                out, records = build(f'<{tag}>\n{hidden}</{tag}>\n' + row('after-close')
+                                     + '\n' + HEADER + row('last'))
+                self.assertEqual([(r['name'], r['category_id']) for r in records],
+                                 [('first', 'official'), ('last', 'official')])
+                self.assertNotIn('categories/apps.html', out)
+                for key in ('index.html', 'categories/official.html'):
+                    self.assertNotIn('https://fixture.invalid/draft', out[key])
+                    self.assertNotIn('https://fixture.invalid/after-close', out[key])
+                    self.assertIn('https://fixture.invalid/last', out[key])
+
+    def test_type6_blocks_resume_markdown_only_at_a_blank_line(self):
+        out, records = build('<details>\n\n' + HEADER + row('inside')
+                             + '\n</details>\n\n<a id="apps"></a>\n## Apps\n\n'
+                             + HEADER + row('last'))
+        self.assertEqual([(r['name'], r['category_id']) for r in records],
+                         [('first', 'official'), ('inside', 'official'), ('last', 'apps')])
+        self.assertIn('categories/apps.html', out)
+        self.assertIn('https://fixture.invalid/last', out['categories/apps.html'])
+
+    def test_type6_literal_translations_cannot_replace_visible_descriptions(self):
+        url = 'https://fixture.invalid/first'
+        md = (f'- [First]({url}) - 公开说明\n\n'
+              f'<details>\n- [Draft]({url}) - 示例文字\n</details>\n'
+              f'- [Also draft]({url}) - 仍是示例\n\n'
+              '- [Last](https://fixture.invalid/last) - 后续说明\n')
+        out, records = build(HEADER + row('last'), md)
+        self.assertEqual([(r['name'], r['description_zh']) for r in records],
+                         [('first', '公开说明'), ('last', '后续说明')])
+        self.assertNotIn('示例文字', out['index.html'])
+        self.assertNotIn('仍是示例', out['index.html'])
+
+
 if __name__ == '__main__':
     unittest.main()
