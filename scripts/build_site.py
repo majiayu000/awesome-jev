@@ -87,11 +87,15 @@ def catalog_links(text):
         yield label or url, url
 
 
+RAW_BLOCK_START = re.compile(r' {0,3}<(?:pre|script|style|textarea)(?:[ \t>]|$)', re.I | re.ASCII)
+RAW_BLOCK_END = re.compile(r'</(?:pre|script|style|textarea)>', re.I | re.ASCII)
+
+
 def prose_lines(markdown):
     """Yield top-level lines outside code fences, preformatted examples and comments."""
     fence = None
     item_fence = None
-    in_comment = in_pre = False
+    in_comment = in_raw = False
     # Markdown lines end at CR, LF or CRLF, not Unicode text separators.
     for line in re.split(r'\r\n?|\n', markdown):
         if item_fence is not None:
@@ -105,8 +109,8 @@ def prose_lines(markdown):
                     item_fence = None
                 continue
             item_fence = None
-        if in_pre:
-            in_pre = '</pre>' not in line.lower()
+        if in_raw:
+            in_raw = RAW_BLOCK_END.search(line) is None
             continue
         if in_comment:
             in_comment = '-->' not in line
@@ -115,9 +119,9 @@ def prose_lines(markdown):
         if fence is not None:
             if match and match[1].startswith(fence) and not match[2].strip(' \t'):
                 fence = None
-        elif re.match(r' {0,3}<pre(?:[ \t>]|$)', line, re.IGNORECASE):
-            yield ''  # A raw preformatted block also interrupts a table.
-            in_pre = '</pre>' not in line.lower()
+        elif RAW_BLOCK_START.match(line):
+            yield ''  # A GFM type-1 HTML block interrupts a table.
+            in_raw = RAW_BLOCK_END.search(line) is None
         elif re.match(r' {0,3}<!--', line):
             yield ''  # A comment interrupts any preceding table.
             in_comment = '-->' not in line
