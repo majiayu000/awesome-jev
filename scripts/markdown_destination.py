@@ -39,12 +39,13 @@ def decode_destination(raw):
 OPEN_PADDING = re.compile(r'[ \t]*(?:\n([ \t]*))?')
 INTERRUPTS_LINK = re.compile(
     r'>|#{1,6}(?=[ \t\n]|$)|(?:[-+*]|0{0,8}1[.)])(?=[ \t\n]|$)|'
-    r'<(?:!--|\?|!\[CDATA\[|![A-Za-z])|'
+    r'<(?:!--|\?|!\[(?-i:CDATA)\[|![A-Za-z])|'
+    r'<(?:pre|script|style|textarea)(?=[ \t\n>]|$)|'
     r'</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|'
     r'dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|'
     r'h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|'
-    r'optgroup|option|p|param|pre|script|search|section|style|summary|table|tbody|td|textarea|'
-    r'tfoot|th|thead|title|tr|track|ul)(?=[ \t\n>]|/>|$)', re.I,
+    r'optgroup|option|p|param|search|section|summary|table|tbody|td|'
+    r'tfoot|th|thead|title|tr|track|ul)(?=[ \t\n>]|/>|$)', re.I | re.ASCII,
 )
 
 
