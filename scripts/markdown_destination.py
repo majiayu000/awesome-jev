@@ -34,11 +34,28 @@ def decode_destination(raw):
     return DESTINATION_ESCAPE.sub(replace, raw)
 
 
+# These starts interrupt an open GFM paragraph at indent zero through three.
+# Do not turn a following quote, list, heading or HTML block into a destination.
+OPEN_PADDING = re.compile(r'[ \t]*(?:\n([ \t]*))?')
+INTERRUPTS_LINK = re.compile(
+    r'>|#{1,6}(?=[ \t\n]|$)|(?:[-+*]|0{0,8}1[.)])(?=[ \t\n]|$)|'
+    r'<(?:!--|\?|!\[(?-i:CDATA)\[|![A-Za-z])|'
+    r'<(?:pre|script|style|textarea)(?=[ \t\n>]|$)|'
+    r'</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|'
+    r'dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|'
+    r'h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|'
+    r'optgroup|option|p|param|search|section|summary|table|tbody|td|'
+    r'tfoot|th|thead|title|tr|track|ul)(?=[ \t\n>]|/>|$)', re.I | re.ASCII,
+)
+
+
 def link_destination(text, start):
     """Read an angle-delimited or balanced bare URL, then skip an optional title."""
-    # Horizontal padding after the opening '(' is not part of the destination.
-    while start < len(text) and text[start] in ' \t':
-        start += 1
+    padding = OPEN_PADDING.match(text, start)
+    start = padding.end()
+    indent = padding[1]
+    if indent is not None and len(indent.expandtabs(4)) <= 3 and INTERRUPTS_LINK.match(text, start):
+        return None
     if text.startswith(')', start):
         # An empty href is still a link and must reach the caller's validation.
         return '', start + 1

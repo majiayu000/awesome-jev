@@ -189,6 +189,40 @@ class RepositoryLinkTests(unittest.TestCase):
             'README language mismatch: https://example.org/docs',
         })
 
+    def test_follow_wrapped_destinations_without_crossing_paragraphs(self):
+        result = self.check(
+            '[broken]( \n  missing.md)\n\n[guide](\n<guide notes.md#absent> "Guide")\n\n'
+            '[web](\n\thttps://example.org/docs)\n\n[blank](\n \t\nmissing-again.md)\n\n'
+            '[quote](\n>not-a-link.md)\n\n[block](\n<div>)\n\n'
+            '[list](\n1. "not a title")\n\n[heading](\n# "not a title")\n',
+            {'guide notes.md': '# Start'},
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(set(result.stderr.splitlines()), {
+            'README.md: missing target missing.md',
+            'README.md: missing anchor guide notes.md#absent',
+            'README language mismatch: https://example.org/docs',
+        })
+
+    def test_wrapped_angle_destinations_distinguish_raw_html_starts(self):
+        # Type-1 raw HTML blocks accept opening tags only and do not accept
+        # a self-closing suffix. HTML tag recognition is ASCII-insensitive.
+        for target in ('pre/', 'script/', 'style/', 'textarea/',
+                       '/pre', '/script', '/style', '/textarea',
+                       'ſcript', '![cdata['):
+            with self.subTest(target=target):
+                result = self.check(f'[wrapped](\n<{target}>)\n')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stderr.strip(),
+                                 f'README.md: missing target {target}')
+
+        # Actual block starts still interrupt the paragraph.
+        for tag in ('<PRE>', '<script>', '<style>', '<textarea>',
+                    '<div/>', '</div>', '<![CDATA[>'):
+            with self.subTest(tag=tag):
+                result = self.check(f'[example](\n{tag})\n')
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_angle_destinations_check_paths_with_spaces_and_literal_parentheses(self):
         path = 'guides/setup guide (v2.md'
         existing = {path: '# Install'}
