@@ -48,6 +48,10 @@ class CatalogContrastTests(unittest.TestCase):
                 ratio = (light + 0.05) / (dark + 0.05)
                 self.assertGreaterEqual(ratio, 4.5, f"{text} on {surface}: {ratio:.2f}:1")
 
+    def test_learning_paragraph_links_have_a_noncolor_cue(self):
+        link = declarations(".learning-copy>p a")
+        self.assertIn("underline", link.get("text-decoration", "").split())
+
     def test_footer_keyboard_focus_outline_on_dark_background(self):
         footer = declarations(".site-footer")
         tokens = {**declarations(":root"), **footer}
