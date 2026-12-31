@@ -36,6 +36,8 @@
 
   function isPreviewHost(hostname) {
     const host = hostname.toLowerCase().replace(/\.$/, "");
+    // URL serializes IPv4-mapped IPv6 tails as hexadecimal, even for dotted input.
+    if (/^\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\]$/.test(host)) return true;
     return host === "localhost" || host.endsWith(".localhost") ||
       /^127\.\d+\.\d+\.\d+$/.test(host) || host === "[::1]" || host === "0.0.0.0" || host === "[::]";
   }

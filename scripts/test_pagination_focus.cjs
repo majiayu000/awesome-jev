@@ -427,7 +427,8 @@ test("search shortcut requires Control+/ and preserves other keyboard input", ()
 
 test("documented HTTP preview shares the canonical page and the displayed filters", async () => {
   const canonical = "https://majiayu000.github.io/awesome-jev/categories/official.html";
-  for (const host of ["localhost", "localhost.", "preview.localhost", "127.0.0.1", "127.0.0.2", "[::1]", "[0:0:0:0:0:0:0:1]", "0.0.0.0", "[::]"]) {
+  for (const host of ["localhost", "localhost.", "preview.localhost", "127.0.0.1", "127.0.0.2", "[::1]", "[0:0:0:0:0:0:0:1]", "0.0.0.0", "[::]",
+    "[::ffff:127.0.0.1]", "[::ffff:7fff:ffff]"]) {
     for (const fallback of [false, true]) {
       const clipboard = deferredClipboard();
       const address = `http://${host}:8080/categories/official.html?ref=preview&view=list#top`;
@@ -453,7 +454,8 @@ test("documented HTTP preview shares the canonical page and the displayed filter
 });
 
 test("preview rejects a local canonical and a public lookalike remains a mirror", () => {
-  for (const canonical of [null, "https://localhost:8080/", "https://[::1]/", "https://0.0.0.0/", "https://[::]/"]) {
+  for (const canonical of [null, "https://localhost:8080/", "https://[::1]/", "https://0.0.0.0/", "https://[::]/",
+    "https://[::ffff:127.0.0.1]/"]) {
     const clipboard = deferredClipboard();
     const { getElementById, click } = loadCatalog(clipboard, { address: "http://localhost:8080/", canonical });
     click("share");
@@ -461,7 +463,8 @@ test("preview rejects a local canonical and a public lookalike remains a mirror"
     assert.equal(getElementById("share-url").hidden, true);
     assert.equal(getElementById("share-status").textContent, "无法生成可分享的公开目录链接。");
   }
-  for (const host of ["127.example.test", "localhost.example.test", "192.168.1.20", "[fd00::1]"]) {
+  for (const host of ["127.example.test", "localhost.example.test", "192.168.1.20", "[fd00::1]",
+    "[::ffff:7eff:ffff]", "[::ffff:8000:0]", "[2001:db8::7f00:1]"]) {
     const clipboard = deferredClipboard();
     const { click } = loadCatalog(clipboard, { address: `https://${host}/catalog?ref=mirror`, canonical: null });
     click("share");
